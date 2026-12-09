@@ -1,0 +1,137 @@
+{
+  "_comment": "Example configs/projects.json (`python3 wireline.py setup` writes the real one). Each plain key is a checkout folder under PROJECTS_DIR and the paragraph that decides which news reaches it. `_dormant` parks projects; `_scan_roots` and `_index` hold what setup learned (schema: src/intel/project_index.py).",
+  "kiln-book": "A booking and membership web app for small pottery studios: students book wheel time and classes, and owners schedule kiln firings and take payments. It is a Django 5 monolith with server-rendered templates and htmx, PostgreSQL for data, and Celery workers on Redis for reminders and firing schedules. It runs as Docker containers on Fly.io, and GitHub Actions runs the tests and deploys. Payments and subscriptions go through Stripe, email through Postmark and photos to S3-compatible storage. Django and Celery security releases, Stripe API version changes, Fly.io platform changes and PostgreSQL major versions would force or justify a change. Useful news: Django security releases; Celery and Redis releases; Stripe API version deprecations; Fly.io platform and pricing changes; PostgreSQL major versions; Postmark API changes.",
+  "platform-infra": "Infrastructure as code for a small software team's AWS account. Terraform modules define the VPC, ECS Fargate services, RDS PostgreSQL, S3 buckets and CloudFront, and Ansible configures the few remaining EC2 hosts. GitHub Actions plans every pull request and applies on merge, signing in to AWS through OIDC with no stored keys. DNS and edge rules live in Cloudflare through its Terraform provider, and alerts go to PagerDuty. Terraform and AWS provider releases, AWS service deprecations, Cloudflare API changes and GitHub Actions OIDC or runner changes would force a change. Useful news: Terraform and AWS provider releases; AWS service deprecations and RDS engine end-of-life dates; Cloudflare Terraform provider changes; GitHub Actions runner and OIDC changes; Ansible core releases.",
+  "tracklint": "A command-line tool that checks Markdown and HTML documentation for broken links, missing anchors and moved pages; maintainers run it locally and in CI. It is a single Go binary built with Cobra, parsing Markdown with goldmark and checking links concurrently with an on-disk cache. GoReleaser builds the releases for GitHub Releases and a Homebrew tap, and a small GitHub Action wraps the binary. It calls the GitHub REST API to check repository and issue links within rate limits. Go releases, goldmark and GoReleaser updates, GitHub API rate-limit or token changes and new CommonMark rules would justify a change. Useful news: Go releases and security fixes; goldmark and Cobra releases; GoReleaser and Homebrew tap changes; GitHub REST API rate-limit and token changes; CommonMark spec changes.",
+  "_dormant": {
+    "lantern": "An abandoned static-site generator experiment."
+  },
+  "_scan_roots": [
+    "/home/me/code"
+  ],
+  "_index": {
+    "kiln-book": {
+      "path": "/home/me/code/kiln-book",
+      "fileable": true,
+      "github": "me/kiln-book",
+      "description": "A booking and membership web app for small pottery studios: students book wheel time and classes, and owners schedule kiln firings and take payments. It is a Django 5 monolith with server-rendered templates and htmx, PostgreSQL for data, and Celery workers on Redis for reminders and firing schedules. It runs as Docker containers on Fly.io, and GitHub Actions runs the tests and deploys. Payments and subscriptions go through Stripe, email through Postmark and photos to S3-compatible storage. Django and Celery security releases, Stripe API version changes, Fly.io platform changes and PostgreSQL major versions would force or justify a change.",
+      "stack": [
+        "Python 3.12",
+        "Django 5",
+        "htmx",
+        "PostgreSQL 16",
+        "Celery",
+        "Redis",
+        "Docker",
+        "Fly.io"
+      ],
+      "dependencies": [
+        "boto3",
+        "celery",
+        "django",
+        "django-htmx",
+        "gunicorn",
+        "postmarker",
+        "psycopg",
+        "redis",
+        "stripe"
+      ],
+      "external_apis": [
+        "Stripe API",
+        "Postmark API",
+        "S3-compatible object storage"
+      ],
+      "news_triggers": [
+        "Django security releases",
+        "Celery and Redis releases",
+        "Stripe API version deprecations",
+        "Fly.io platform and pricing changes",
+        "PostgreSQL major versions",
+        "Postmark API changes"
+      ],
+      "manifests": [
+        "pyproject.toml"
+      ],
+      "activity": {
+        "last_commit": "2026-11-30T12:00:00+00:00",
+        "commits_30d": 14,
+        "commits_90d": 41
+      },
+      "indexed_at": "2026-12-01T09:00:00+00:00"
+    },
+    "platform-infra": {
+      "path": "/home/me/code/platform-infra",
+      "fileable": true,
+      "github": "me/platform-infra",
+      "description": "Infrastructure as code for a small software team's AWS account. Terraform modules define the VPC, ECS Fargate services, RDS PostgreSQL, S3 buckets and CloudFront, and Ansible configures the few remaining EC2 hosts. GitHub Actions plans every pull request and applies on merge, signing in to AWS through OIDC with no stored keys. DNS and edge rules live in Cloudflare through its Terraform provider, and alerts go to PagerDuty. Terraform and AWS provider releases, AWS service deprecations, Cloudflare API changes and GitHub Actions OIDC or runner changes would force a change.",
+      "stack": [
+        "Terraform",
+        "Ansible",
+        "AWS ECS Fargate",
+        "AWS RDS PostgreSQL",
+        "CloudFront",
+        "GitHub Actions"
+      ],
+      "dependencies": [],
+      "external_apis": [
+        "AWS APIs",
+        "Cloudflare API",
+        "PagerDuty Events API",
+        "GitHub Actions OIDC"
+      ],
+      "news_triggers": [
+        "Terraform and AWS provider releases",
+        "AWS service deprecations and RDS engine end-of-life dates",
+        "Cloudflare Terraform provider changes",
+        "GitHub Actions runner and OIDC changes",
+        "Ansible core releases"
+      ],
+      "manifests": [],
+      "activity": {
+        "last_commit": "2026-11-26T16:20:00+00:00",
+        "commits_30d": 6,
+        "commits_90d": 19
+      },
+      "indexed_at": "2026-12-01T09:00:00+00:00"
+    },
+    "tracklint": {
+      "path": "/home/me/code/tracklint",
+      "fileable": true,
+      "github": "me/tracklint",
+      "description": "A command-line tool that checks Markdown and HTML documentation for broken links, missing anchors and moved pages; maintainers run it locally and in CI. It is a single Go binary built with Cobra, parsing Markdown with goldmark and checking links concurrently with an on-disk cache. GoReleaser builds the releases for GitHub Releases and a Homebrew tap, and a small GitHub Action wraps the binary. It calls the GitHub REST API to check repository and issue links within rate limits. Go releases, goldmark and GoReleaser updates, GitHub API rate-limit or token changes and new CommonMark rules would justify a change.",
+      "stack": [
+        "Go",
+        "Cobra",
+        "goldmark",
+        "GoReleaser",
+        "Homebrew",
+        "GitHub Actions"
+      ],
+      "dependencies": [
+        "github.com/google/go-github/v66",
+        "github.com/spf13/cobra",
+        "github.com/yuin/goldmark",
+        "golang.org/x/sync"
+      ],
+      "external_apis": [
+        "GitHub REST API"
+      ],
+      "news_triggers": [
+        "Go releases and security fixes",
+        "goldmark and Cobra releases",
+        "GoReleaser and Homebrew tap changes",
+        "GitHub REST API rate-limit and token changes",
+        "CommonMark spec changes"
+      ],
+      "manifests": [
+        "go.mod"
+      ],
+      "activity": {
+        "last_commit": "2026-11-18T08:45:00+00:00",
+        "commits_30d": 3,
+        "commits_90d": 12
+      },
+      "indexed_at": "2026-12-01T09:00:00+00:00"
+    }
+  }
+}

@@ -1,0 +1,827 @@
+{% extends "base.html" %}
+{% block title %}Inbox · Wireline{% endblock %}
+{% block content %}
+
+{# Every list link and every active form carries the current view. Archive surfaces contain no
+   mutating controls; their stored evidence and receipts remain visible. #}
+{% macro filter_state() %}
+  <input type="hidden" name="scope" value="{{ active.scope }}">
+  <input type="hidden" name="cat" value="{{ active.cat }}">
+  <input type="hidden" name="review" value="{{ active.review }}">
+  <input type="hidden" name="updates" value="{{ '1' if active.updates else '' }}">
+  <input type="hidden" name="saved" value="{{ '1' if active.saved else '' }}">
+  <input type="hidden" name="filed" value="{{ active.filed }}">
+  <input type="hidden" name="domain" value="{{ active.domain }}">
+  <input type="hidden" name="area" value="{{ active.area }}">
+  <input type="hidden" name="source" value="{{ active.source }}">
+  <input type="hidden" name="dest" value="{{ active.dest }}">
+  <input type="hidden" name="day" value="{{ active.day }}">
+  <input type="hidden" name="q" value="{{ active.q }}">
+  <input type="hidden" name="view" value="{{ 'detail' if detail_only else '' }}">
+{% endmacro %}
+
+{% macro tab_href(cat) %}{{ url_for('inbox.inbox_page',
+  scope=active.scope if active.scope != 'current' else None,
+  cat=cat or None,
+  review=active.review if active.review != ('any' if active.scope == 'archive' else 'new') else None,
+  saved='1' if active.saved else None) }}{% endmacro %}
+
+<header class="page-head">
+  <h1>Inbox</h1>
+  {% if active.scope == 'current' %}
+  <span class="page-count">{% if counts.get('all', 0) %}{{ counts.get('all', 0) }} new · {{ counts.get('updates', 0) }} update{{ '' if counts.get('updates', 0) == 1 else 's' }}{% else %}Nothing to review{% endif %}</span>
+  <span class="key-hints" aria-hidden="true"><kbd>j</kbd>/<kbd>k</kbd> move · <kbd>x</kbd> sources · <kbd>d</kbd> dismiss</span>
+  {% else %}
+  <span class="page-count">{{ counts.get('archive', 0) }} results</span>
+  <span class="key-hints" aria-hidden="true"><kbd>j</kbd>/<kbd>k</kbd> move · <kbd>x</kbd> sources</span>
+  {% endif %}
+</header>
+
+{% include "_inbox_sections.html" %}
+
+{% if active.scope == 'archive' %}
+<div class="archive-band">
+  <p><strong>Read-only Archive.</strong> Past results keep their evidence and a record of what was
+    done with them. Nothing here can be acted on or moved back to Active.</p>
+</div>
+{% endif %}
+
+<nav class="filter-tabs" aria-label="Result kind">
+  {% for value, label in category_tabs %}
+  {% if active.scope == 'archive' or not value or counts.get(value, 0) %}
+  <a href="{{ tab_href(value) }}"
+     {% if value == active.cat %}aria-current="page"{% endif %}>
+    {{ label }}
+    {% if active.scope == 'current' %}
+    <span class="count" data-inbox-count="{{ value or 'all' }}"
+          title="not yet reviewed">{{ counts.get(value or 'all', 0) }}</span>
+    {% endif %}
+  </a>
+  {% endif %}
+  {% endfor %}
+  {% if active.scope == 'current' and counts.get('updates', 0) %}
+  <a class="tab-updates" href="{{ url_for('inbox.inbox_page',
+       cat=active.cat or None, updates='1') }}"
+     {% if active.updates %}aria-current="page"{% endif %}
+     title="results that revise something you were already shown">
+    Updates <span class="count" data-inbox-count="updates">{{ counts.get('updates', 0) }}</span>
+  </a>
+  {% endif %}
+  {% if active.scope == 'current' %}
+  <a class="tab-updates" href="{{ url_for('inbox.inbox_page', cat=active.cat or None, filed='none') }}"
+     {% if active.filed == 'none' %}aria-current="page"{% endif %}
+     title="only cards Wireline has not already filed into a project">
+    Needs a decision <span class="count" data-inbox-count="unfiled">{{ counts.get('unfiled', 0) }}</span>
+  </a>
+  {# Cards the pipeline already filed into a project by itself leave the default queue; they
+     are listed here with their destination, and every normal action still works on them. #}
+  <a class="tab-updates" href="{{ url_for('inbox.inbox_page', cat=active.cat or None, filed='auto') }}"
+     {% if active.filed == 'auto' %}aria-current="page"{% endif %}
+     title="already filed into a project's docs/WIRELINE.md automatically — no decision needed">
+    Auto-filed <span class="count" data-inbox-count="auto_filed">{{ counts.get('auto_filed', 0) }}</span>
+  </a>
+  {# Cards the operator sent or queued to a project by hand, in any review state. #}
+  <a class="tab-updates" href="{{ url_for('inbox.inbox_page', cat=active.cat or None, filed='operator', review='any') }}"
+     {% if active.filed == 'operator' %}aria-current="page"{% endif %}
+     title="you sent or queued these to a project yourself">
+    Filed by you <span class="count" data-inbox-count="operator_filed">{{ counts.get('operator_filed', 0) }}</span>
+  </a>
+  {% endif %}
+</nav>
+
+<div id="inbox-status" class="flashes inbox-status" role="status" aria-live="polite" hidden></div>
+{% if project_errors %}
+<div class="flashes" role="alert">
+  {% for host, error in project_errors.items() %}
+  <p class="flash flash-warn">Could not reach {{ host }} to list its projects: {{ error }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form class="facet-bar" method="get" action="{{ url_for('inbox.inbox_page') }}">
+  <input type="hidden" name="scope" value="{{ active.scope }}">
+  <input type="hidden" name="cat" value="{{ active.cat }}">
+  {% if active.updates %}<input type="hidden" name="updates" value="1">{% endif %}
+  {% if active.filed %}<input type="hidden" name="filed" value="{{ active.filed }}">{% endif %}
+  <select name="review" aria-label="review state" data-autosubmit
+          class="{{ 'select-active' if active.review != ('any' if active.scope == 'archive' else 'new') }}">
+    {% for value, label in [('new', 'not reviewed yet'), ('seen', 'already seen'), ('dismissed', 'dismissed'), ('any', 'any state')] %}
+    <option value="{{ value }}" {{ 'selected' if active.review == value }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  {% if facets.areas %}
+  <select name="area" aria-label="focus area" data-autosubmit
+          class="{{ 'select-active' if active.area }}">
+    <option value="">area: all</option>
+    {% for value, label, n in facets.areas %}
+    <option value="{{ value }}" {{ 'selected' if active.area == value }}>{{ label }} ({{ n }})</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  {% if facets.domains %}
+  <select name="domain" aria-label="topic" data-autosubmit
+          class="{{ 'select-active' if active.domain }}">
+    <option value="">topic: all</option>
+    {% for value, label, n in facets.domains %}
+    <option value="{{ value }}" {{ 'selected' if active.domain == value }}>{{ label }} ({{ n }})</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  {% if facets.sources %}
+  <select name="source" aria-label="where it came from" data-autosubmit
+          class="{{ 'select-active' if active.source }}">
+    <option value="">came from: all</option>
+    {% for value, label, n in facets.sources %}
+    <option value="{{ value }}" {{ 'selected' if active.source == value }}>{{ label }} ({{ n }})</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  {% if facets.destinations %}
+  <select name="dest" aria-label="suggested project" data-autosubmit
+          class="{{ 'select-active' if active.dest }}">
+    <option value="">suggested project: all</option>
+    {% for value, n in facets.destinations %}
+    <option value="{{ value }}" {{ 'selected' if active.dest == value }}>{{ value }} ({{ n }})</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  {% if facets.days %}
+  <select name="day" aria-label="day it arrived" data-autosubmit
+          class="{{ 'select-active' if active.day }}">
+    <option value="">day: all</option>
+    {% for value, n in facets.days %}
+    <option value="{{ value }}" {{ 'selected' if active.day == value }}>{{ value }} ({{ n }})</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  <label class="facet-toggle {{ 'is-on' if active.saved }}">
+    <input type="checkbox" class="chk" name="saved" value="1" {{ 'checked' if active.saved }}
+           data-autosubmit>
+    saved by me
+  </label>
+  <input class="search" type="search" name="q" value="{{ active.q }}"
+         placeholder="search title, write-up, subject…" aria-label="search results">
+  <button class="btn" type="submit">Search</button>
+  {% if filtered %}
+  <span class="facet-note">{{ displayed_count }} of {{ total }}
+    · <a href="{{ tab_href(active.cat) }}">clear filters</a></span>
+  {% endif %}
+</form>
+
+{% if not results %}
+<div class="empty">
+  {% if filtered %}
+  <p>No results match these filters. <a href="{{ tab_href(active.cat) }}">Clear them</a> to see
+    the {{ total }} in this view.</p>
+  {% elif active.filed == 'auto' %}
+  <p>Nothing auto-filed in this view. Cards Wireline files into a project by itself appear
+    here with their project.</p>
+  {% elif active.filed == 'operator' %}
+  <p>Nothing filed by you in this view. Cards you send or queue to a project appear here with
+    their project.</p>
+  {% elif active.scope == 'archive' %}
+  <p>Nothing archived yet.</p>
+  {% elif active.review == 'new' %}
+  <p>Nothing new to review.</p>
+  <p>The Inbox only holds things that need a decision from you: a concrete change for one of your projects or your setup, backed by evidence. Things that are only interesting go to the Library and the daily brief; past cards stay in the Archive.</p>
+  {% if analysis_summary %}
+  <p>Last run: <span title="{{ analysis_summary.finished_at }}">{{ analysis_summary.finished_at | ago }}</span> — read {{ analysis_summary.analysed }} item{{ '' if analysis_summary.analysed == 1 else 's' }}, found {{ analysis_summary.results }} result{{ '' if analysis_summary.results == 1 else 's' }}, {{ analysis_summary.decisions }} need{{ 's' if analysis_summary.decisions == 1 else '' }} a decision</p>
+  {% endif %}
+  {% if next_analysis_at %}
+  <p>Next run: <span title="{{ next_analysis_at }}">{{ next_analysis_at | ago }}</span>.</p>
+  {% endif %}
+  {% else %}
+  <p>Nothing here yet. Change <em>{{ {'seen': 'already seen', 'dismissed': 'dismissed', 'any': 'any state'}.get(active.review, active.review) }}</em>
+    above to see other results.</p>
+  {% endif %}
+</div>
+{% else %}
+{% if active.scope == 'current' and not active.filed and results | selectattr('filed') | list %}
+<p class="facet-note ibx-explain">Cards marked <strong>worth a look</strong> are already in their
+  project's to-do list; they are here for you to read. <strong>Done</strong> clears one and keeps
+  the filing. <strong>Remove</strong> also takes it out of the project.</p>
+{% endif %}
+<div class="split {{ 'is-detail' if detail_only }}" data-inbox-split>
+
+  {# ---- left: the scannable list; selection is plain server-side navigation ---- #}
+  <div class="ibx-list" role="list" aria-label="Results" data-inbox-list>
+    {% for r in results %}
+    <div class="li-row" role="listitem" data-inbox-card data-result-id="{{ r.id }}">
+      <a class="li" data-inbox-row
+         {% if selected and r.id == selected.id %}aria-current="true"{% endif %}
+         href="{{ url_for('inbox.inbox_page', sel=r.id, view='detail', **link_args) }}">
+        {% set fc = r.focus.card if r.focus else none %}
+        {% if fc %}<span class="li-src focus-src">{{ fc.source.origin or 'Focus review' }}{% for l in fc.source.links %} · {{ l.text }}{% endfor %}</span>{% endif %}
+        <span class="li-top">
+          <span class="cat cat-{{ r.category }}">{{ r.category_label }}</span>
+          <span class="importance importance-{{ r.importance }}" title="how much this matters"><span class="sr-only">importance: </span>{{ r.importance_label }}</span>
+          {% if r.pinned_at %}<span class="badge badge-warn" title="pinned to the top because you applied it with a note: {{ r.pin_note }} — Done or Dismiss unpins it">pinned</span>{% endif %}
+          <span class="li-title">{% if fc and fc.kind %}<span class="focus-kind">{{ fc.kind }}</span> {% endif %}{{ r.title }}</span>
+          {% if r.created_at %}<span class="li-age" title="{{ r.created_at }}">{{ r.created_at | age }}</span>{% endif %}
+        </span>
+        {# what the row is scanned by: the choice being asked. A card with no recorded question
+           falls back to the write-up rather than faking one. A Focus card reads source first:
+           what the item is, then the proposal. #}
+        {% if fc %}<p class="li-glance">{{ fc.what_it_is }}</p><p class="li-ask">{{ fc.proposal }}</p>
+        {% elif r.decision_question %}<p class="li-ask">{{ r.decision_question }}</p>
+        {% elif r.glance %}<p class="li-glance">{{ r.glance }}</p>{% endif %}
+        <span class="li-foot">
+          <span>{{ r.domain_label }}</span>
+          {% for kind in r.source_kinds %}<span>{{ kind | replace('_', ' ') }}</span>{% endfor %}
+          {% if r.suggested_destination %}<span class="li-proj">{{ r.suggested_destination }}</span>{% endif %}
+          {% if r.focus and r.focus.area %}<span class="badge badge-live" title="proposed for this Focus area">Focus · {{ r.focus.area }}</span>
+          {% elif r.focus %}<span class="badge badge-live" title="proposed by the batch triage">Triage</span>{% endif %}
+          {% if r.is_update %}<span class="badge badge-live" title="revises an earlier result">update</span>{% endif %}
+          {% if r.saved_by_operator %}<span class="badge badge-kept" title="one of its sources is something you saved">you saved this</span>{% endif %}
+          {% if r.show_me and r.auto_filed %}<span class="badge badge-warn" title="already filed to its project; shown here because it deserves your own look">worth a look</span>{% endif %}
+          {% for proj in r.filed %}<span class="badge badge-ok" title="{% if proj in r.in_todo %}you sent it: an entry in {{ proj }}'s own docs/TODO.md (never withdrawn automatically){% elif r.story_filing %}already in {{ proj }}'s docs/WIRELINE.md from an earlier card on the same source story{% else %}a review candidate for this is in {{ proj }}'s docs/WIRELINE.md{% endif %}">{{ 'Auto-filed' if r.auto_filed and proj not in r.in_todo else ('To-do' if proj in r.in_todo else 'Filed') }} → {{ proj }}</span>{% endfor %}
+          {% if r.settled %}<span class="badge badge-ok">{{ r.settled[0].label | lower }} done</span>{% endif %}
+          {% if r.failed %}<span class="badge badge-fail">{{ r.failed[0].label | lower }} failed</span>{% endif %}
+          {% if r.review_state == 'dismissed' %}
+          <span class="badge badge-closed">{{ r.dismiss_reason or 'dismissed' }}</span>
+          {% elif r.review_state == 'seen' %}<span class="badge badge-closed">seen</span>{% endif %}
+          {% if active.scope == 'archive' and r.archived_at %}<span>archived <span title="{{ r.archived_at }}">{{ r.archived_at | age }}</span></span>{% endif %}
+        </span>
+      </a>
+      {% if active.scope == 'current' %}
+      {# Quick triage, a sibling of the row link — never inside it, so the whole row stays one
+         selection target and no button is nested in an anchor. Ordinary POST forms: they work
+         with JavaScript off, and data-inbox-action gives them the same in-place feedback the
+         detail pane gets. #}
+      <div class="li-quick" role="group" aria-label="quick actions for {{ r.title }}">
+        {% if r.pinned_at or (r.filed and r.review_state == 'new') %}
+        {# Already in a project's to-do list, or pinned by a noted Apply: nothing to approve.
+           Done only clears the queue (and the pin); Remove is the dismissal, which also withdraws
+           the project entry. #}
+        <form method="post" data-inbox-action
+              action="{{ url_for('inbox.inbox_result_action', result_id=r.id, action='done') }}">{{ csrf_field() }}
+          {{ filter_state() }}
+          <button class="btn btn-sm qa-approve" type="submit"
+                  title="{{ 'unpin it and clear it from your queue' if r.pinned_at else 'clear it from your queue' }}{% if r.filed %}; it stays in {{ r.filed | join(', ') }}'s to-do list{% endif %}">
+            Done<span class="sr-only"> with {{ r.title }}{% if r.filed %}, keep it filed{% endif %}</span>
+          </button>
+        </form>
+        <form method="post" data-inbox-action data-inbox-verb="dismiss"
+              action="{{ url_for('inbox.inbox_result_action', result_id=r.id, action='dismiss') }}">{{ csrf_field() }}
+          {{ filter_state() }}
+          {% set listed = r.filed | reject('in', r.in_todo) | list %}
+          {% if listed %}
+          <button class="btn btn-sm qa-dismiss" type="submit"
+                  title="dismiss it and take it out of {{ listed | join(', ') }}'s Wireline list{% if r.in_todo %}; it stays in {{ r.in_todo | join(', ') }}'s to-do{% endif %}">
+            Remove<span class="sr-only"> {{ r.title }} from {{ listed | join(', ') }}</span>
+          </button>
+          {% else %}
+          <button class="btn btn-sm qa-dismiss" type="submit"
+                  title="file this away without acting on it{% if r.in_todo %}; it stays in {{ r.in_todo | join(', ') }}'s to-do{% endif %}">
+            Dismiss<span class="sr-only"> {{ r.title }}</span>
+          </button>
+          {% endif %}
+        </form>
+        {% else %}
+        {% if r.quick_send_key %}
+        <form method="post" data-inbox-action
+              action="{{ url_for('inbox.inbox_result_action', result_id=r.id, action='send') }}">{{ csrf_field() }}
+          {{ filter_state() }}
+          <input type="hidden" name="destination" value="{{ r.quick_send_key }}">
+          <button class="btn btn-sm qa-approve" type="submit"
+                  title="send this to {{ r.quick_send_label }}, the project already suggested for it">
+            Approve<span class="sr-only"> — send {{ r.title }} to {{ r.quick_send_label }}</span>
+          </button>
+        </form>
+        {% else %}
+        {# No suggested project means there is nothing to apply in one click. The control stays
+           visible and inert (no form around it) rather than guessing a destination. #}
+        <span class="qa-off"
+              title="no project is suggested for this one — open it and choose where it goes">
+          <button class="btn btn-sm qa-approve" type="button" disabled
+                  aria-describedby="qa-why-{{ r.id }}">Approve</button>
+          <span class="sr-only" id="qa-why-{{ r.id }}">Unavailable: no project is suggested for
+            {{ r.title }}. Open the result and choose a project in the detail pane.</span>
+        </span>
+        {% endif %}
+        {% if r.review_state != 'dismissed' %}
+        <form method="post" data-inbox-action data-inbox-verb="dismiss"
+              action="{{ url_for('inbox.inbox_result_action', result_id=r.id, action='dismiss') }}">{{ csrf_field() }}
+          {{ filter_state() }}
+          <button class="btn btn-sm qa-dismiss" type="submit"
+                  title="file this away without acting on it">
+            Dismiss<span class="sr-only"> {{ r.title }}</span>
+          </button>
+        </form>
+        {% endif %}
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {# ---- right: the selected result in full (server-rendered; ?sel= picks it) ---- #}
+  <div class="ibx-detail" data-inbox-detail {% if selected %}data-selected-id="{{ selected.id }}"{% endif %}>
+    {% if selected %}
+    {% set p = selected %}
+    <article class="detail" aria-label="{{ p.title }}">
+      <a class="detail-back" href="{{ url_for('inbox.inbox_page', sel=p.id, **link_args) }}">← back to list</a>
+      <div class="detail-meta">
+        <span class="cat cat-{{ p.category }}">{{ p.category_label }}</span>
+        <span class="importance importance-{{ p.importance }}" title="how much this matters"><span class="sr-only">importance: </span>{{ p.importance_label }}</span>
+        <span class="detail-tags">{{ p.domain_label }}{% if p.created_at %} · <span title="{{ p.created_at }}">{{ p.created_at | age }}</span>{% endif %}{% if p.review_state != 'new' %} · {{ p.review_state }}{% endif %}{% if p.archived_at %} · archived <span title="{{ p.archived_at }}">{{ p.archived_at | age }}</span>{% endif %}</span>
+        {% if p.suggested_destination %}<span class="li-proj">{{ p.suggested_destination }}</span>{% endif %}
+        {% if active.scope == 'current' and p.route_mode == 'auto_candidate' %}
+        <span class="badge badge-ok" title="this one qualifies for automatic delivery to {{ p.suggested_destination }}">auto-routed</span>
+        {% endif %}
+        {% for proj in p.filed %}<span class="badge badge-ok" title="{% if proj in p.in_todo %}you sent it: an entry in {{ proj }}'s own docs/TODO.md (never withdrawn automatically){% elif p.story_filing %}already in {{ proj }}'s docs/WIRELINE.md from an earlier card on the same source story{% else %}a review candidate for this is in {{ proj }}'s docs/WIRELINE.md{% endif %}">{{ 'Auto-filed' if p.auto_filed and proj not in p.in_todo else ('To-do' if proj in p.in_todo else 'Filed') }} → {{ proj }}</span>{% endfor %}
+        {% if p.pinned_at %}<span class="badge badge-warn" title="pinned to the top because you applied it with a note — Done or Dismiss unpins it">pinned</span>{% endif %}
+      </div>
+      {% if p.pinned_at %}
+      <div class="block act-log-block">
+        <span class="block-lab">Your note ▸</span>
+        <p>{{ p.pin_note }} <span class="act-when" title="{{ p.pinned_at }}">{{ p.pinned_at | age }}</span></p>
+      </div>
+      {% endif %}
+      {% set fc = p.focus.card if p.focus else none %}
+      {% if fc %}
+      {# A Focus card reads source first, then what the item is, then the proposal. #}
+      <p class="focus-src">{{ fc.source.origin or 'Focus review' }}{% for l in fc.source.links %} · <a href="{{ l.url | safe_url }}" target="_blank" rel="noopener noreferrer">{{ l.text }}</a>{% endfor %}</p>
+      <h2 class="detail-title">{% if fc.kind %}<span class="focus-kind">{{ fc.kind }}</span> {% endif %}{{ p.title }}</h2>
+      {% else %}
+      <h2 class="detail-title">{{ p.title }}</h2>
+      <p class="detail-subject">Subject: <strong>{{ p.subject_identity }}</strong> — later sources
+        attach here. A new source can bring a closed card back with a fresh decision.</p>
+      {% endif %}
+
+      {% if p.is_update %}
+      <p class="res-parent">Revises an earlier result{% if p.updates_title %}:
+        <a href="{{ url_for('inbox.inbox_page',
+             scope='archive' if p.parent and not p.parent.is_active else None,
+             review='any', sel=p.updates_result_id, view='detail') }}">{{ p.updates_title }}</a>{% endif %}.</p>
+      {% endif %}
+
+      {% if fc %}
+      <div class="block">
+        <span class="block-lab">What it is ▸</span>
+        <p>{{ fc.what_it_is }}</p>
+      </div>
+      <div class="block">
+        <span class="block-lab">Proposal{% if fc.project %} → {{ fc.project }}{% endif %} ▸</span>
+        <p>{{ fc.proposal }}{% if not fc.proposal.startswith('Review the original source') %} Review the original source for the full method.{% endif %}</p>
+      </div>
+      {% if fc.already_have %}
+      <div class="block">
+        <span class="block-lab">Already have ▸</span>
+        <p>{{ fc.already_have }}</p>
+      </div>
+      {% endif %}
+      <div class="block">
+        <span class="block-lab">Evidence ▸</span>
+        <p><span class="focus-claim focus-claim-{{ fc.evidence_status }}">{{ fc.evidence_status }}</span> {{ fc.evidence }}</p>
+      </div>
+      <p class="srcline">{% if p.focus.area %}Focus area: {{ p.focus.area }}.{% else %}From the batch triage.{% endif %}</p>
+      {% else %}
+      {# the lede: the one choice this card exists for. A card with no recorded question says so
+         plainly rather than invent one. #}
+      <div class="decision{{ ' is-none' if not p.decision_question }}">
+        <span class="block-lab">Decision ▸</span>
+        {% if p.decision_question %}
+        <p class="decision-ask">{{ p.decision_question }}</p>
+        {% else %}
+        <p class="res-none">No decision question was recorded for this card.</p>
+        {% endif %}
+      </div>
+
+      <div class="block">
+        <span class="block-lab">What this is ▸</span>
+        {% for para in p.paragraphs %}<p>{{ para }}</p>{% endfor %}
+        {% if not p.paragraphs %}<p class="res-none">No write-up was stored for this result.</p>{% endif %}
+      </div>
+
+      {# why the pipeline let this in at all. Cards written before the reason was recorded say so
+         plainly; a guess dressed up as the reason would be worse than nothing. #}
+      <div class="block">
+        <span class="block-lab">Why this is here ▸</span>
+        {% if p.admission_reason %}
+        <p>{{ p.admission_reason }}</p>
+        {% else %}
+        <p class="res-none">No admission reason was recorded for this card.</p>
+        {% endif %}
+      </div>
+
+      {# the source it was derived from, always open: a result you cannot trace is a result you
+         cannot act on. Other evidence stays folded away below. #}
+      <div class="block came-from">
+        <span class="block-lab">Came from ▸</span>
+        {% if p.primary_source %}
+        {% set src = p.primary_source %}
+        {% if src.source_url %}
+        <p class="cf-title"><a href="{{ src.source_url | safe_url }}" target="_blank" rel="noopener">{{ src.source_title or src.source_url }}</a></p>
+        {% else %}
+        <p class="cf-title">{{ src.source_title or src.item_id }}</p>
+        {% endif %}
+        <p class="cf-meta">{{ src.source_kind_label }} · {{ src.intent_label or 'how it reached you was not recorded' }}{% if src.claim_label %} · <span class="claim claim-{{ src.claim_tone }}">{{ src.claim_label }}</span>{% endif %}{% if src.created_at %} · <span title="{{ src.created_at }}">{{ src.created_at | age }}</span>{% endif %}</p>
+        {% if p.primary_excerpt %}<p class="cf-excerpt">{{ p.primary_excerpt }}</p>{% endif %}
+        {% if src.reference_at %}<p class="cf-meta">Kept in the Library{% if src.reference_note %} — {{ src.reference_note }}{% endif %}.</p>{% endif %}
+        {# The excerpt above is a taste of the source. When a brief was written for it, the whole
+           thing is one click away — this control never appears without one. #}
+        {% if p.has_full_brief %}
+        <p class="cf-deep"><a class="btn btn-sm deep-read"
+             href="{{ url_for('inbox.inbox_result_brief', result_id=p.id, **link_args) }}"
+             title="open the complete brief written for this source">Deep read — the full brief ▸</a></p>
+        {% endif %}
+        {% elif p.focus %}
+        <p class="res-none">No source item is attached; the sources behind this proposal are listed below.</p>
+        {% else %}
+        <p class="res-none">No source item is attached to this result.</p>
+        {% endif %}
+      </div>
+
+      {% if p.focus %}
+      <div class="block">
+        <span class="block-lab">Focus review ▸</span>
+        <p>Proposed by the Focus review{% if p.focus.area %} for {{ p.focus.area }}{% endif %}.</p>
+        {% if p.focus.sources %}
+        <ul class="ev-list" aria-label="Proposal sources">
+          {% for s in p.focus.sources %}
+          <li class="ev">
+            {% if s.url %}<a class="ev-title" href="{{ s.url | safe_url }}" target="_blank" rel="noopener">{{ s.title or s.url }}</a>
+            {% else %}<span class="ev-title">{{ s.title or s.id }}</span>{% endif %}
+            <p class="ev-meta">{{ s.source_kind_label }}</p>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% endif %}{# end: generic card text (non-Focus and older Focus cards) #}
+
+      {% if p.supporting_evidence %}
+      <details class="sources" data-inbox-sources>
+        <summary>Supporting sources ({{ p.supporting_evidence | length }})</summary>
+        <p class="src-note">Other evidence about this subject, including earlier sources when the
+          decision has been refreshed.</p>
+        <ul class="ev-list">
+          {% for e in p.supporting_evidence %}
+          <li class="ev">
+            <div class="ev-head">
+              {% if e.source_url %}<a class="ev-title" href="{{ e.source_url | safe_url }}" target="_blank" rel="noopener">{{ e.source_title or e.source_url }}</a>
+              {% else %}<span class="ev-title">{{ e.source_title or e.item_id }}</span>{% endif %}
+            </div>
+            <p class="ev-meta">{{ e.source_kind_label }} · {{ e.intent_label }} ·
+              <span class="claim claim-{{ e.claim_tone }}">{{ e.claim_label }}</span>
+              {% if e.created_at %} · <span title="{{ e.created_at }}">{{ e.created_at | age }}</span>{% endif %}
+            </p>
+            {% if e.claim_text %}<p class="ev-claim">“{{ e.claim_text }}”</p>{% endif %}
+            {% if e.reference_at %}<p class="ev-kept">Kept in the Library{% if e.reference_note %} — {{ e.reference_note }}{% endif %}.</p>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+
+      {% if p.story_filing %}
+      <div class="block act-log-block">
+        <span class="block-lab">Already filed ▸</span>
+        <p>Same source story as <a href="{{ url_for('inbox.inbox_page', review='any', sel=p.story_filing.result_id, view='detail') }}">{{ p.story_filing.title }}</a>,
+          filed automatically → {{ p.story_filing.destination }}{% if p.story_filing.settled_at %} <span class="act-when" title="{{ p.story_filing.settled_at }}">{{ p.story_filing.settled_at | age }}</span>{% endif %}.
+          No second note.</p>
+        {% if p.story_filing.receipt %}<div class="act-receipt"><code>{{ p.story_filing.receipt }}</code></div>{% endif %}
+      </div>
+      {% endif %}
+
+      {% if p.actions %}
+      <div class="block act-log-block">
+        <span class="block-lab">What has been done ▸</span>
+        <ul class="act-log">
+          {% for a in p.actions %}
+          <li>
+            <span class="badge badge-{{ a.tone }}">{{ a.delivery_state }}</span>
+            <strong>{{ a.label }}</strong>{% if a.destination %} → {{ a.destination }}{% endif %}
+            {% if a.updated_at %}<span class="act-when" title="{{ a.updated_at }}">{{ a.updated_at | age }}</span>{% endif %}
+            {% if a.receipt %}<div class="act-receipt"><code>{{ a.receipt }}</code></div>{% endif %}
+            {% if a.error %}<div class="act-error">{{ a.error }}</div>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+
+      {% if active.scope == 'current' %}
+      <div class="acts">
+        {# one decision, one key: Send starts selected when it is available, and the suggested
+           project stays selected. The project select, the send note and the Keep note are
+           rendered together and only hidden by script when the choice does not use them, so the
+           whole form still posts with JavaScript off (each choice ignores the fields it does not
+           use). #}
+        <form class="act-choose" method="post" data-inbox-action data-inbox-choose
+              action="{{ url_for('inbox.inbox_result_action', result_id=p.id, action='choose') }}">{{ csrf_field() }}
+          {{ filter_state() }}
+          <select class="choose-action" name="selected_action" required data-inbox-choose-action
+                  aria-label="what to do with {{ p.title }}">
+            <option value="">choose an action…</option>
+            {% for verb in p.verbs %}
+            <option value="{{ verb }}" title="{{ verb_hints[verb] }}" {{ 'selected' if verb == 'send' }}>{{ verb_labels[verb] }}</option>
+            {% endfor %}
+          </select>
+          <label class="dest-pick" data-inbox-choose-dest>to
+            <select name="destination" aria-label="project for {{ p.title }}">
+              <option value="">choose a project…</option>
+              {% for proj in projects %}
+              <option value="{{ proj.key }}" {{ 'selected' if proj.name == p.suggested_destination }}>{{ proj.label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <input class="keep-note" name="send_note" data-inbox-choose-send-note maxlength="500"
+                 placeholder="note for the project (optional)" aria-label="Optional note sent with {{ p.title }}"
+                 title="used only by Send to project: added as an Operator note line to the card's entry in that project's docs/TODO.md">
+          <input class="keep-note" name="reference_note" data-inbox-choose-note
+                 placeholder="why keep it (optional)" aria-label="Optional reference note for {{ p.title }}"
+                 title="used only by Keep as reference: stored with the kept source and searchable in the Library">
+          <button class="btn btn-primary" type="submit">Apply</button>
+        </form>
+        <span class="acts-sep"></span>
+        {% if p.review_state == 'dismissed' %}
+        <form class="act-verb" method="post" data-inbox-action
+              action="{{ url_for('inbox.inbox_result_action', result_id=p.id, action='restore') }}">{{ csrf_field() }}
+          {{ filter_state() }}
+          <button class="btn" type="submit"
+                  title="put this back in the not-reviewed feed">Put back</button>
+        </form>
+        {% else %}
+        {% if p.review_state == 'seen' %}
+        <form class="act-verb" method="post" data-inbox-action
+              action="{{ url_for('inbox.inbox_result_action', result_id=p.id, action='restore') }}">{{ csrf_field() }}
+          {{ filter_state() }}
+          <button class="btn" type="submit" title="put this back in the not-reviewed feed">Mark unread</button>
+        </form>
+        {% endif %}
+        {% if p.pinned_at or (p.filed and p.review_state != 'seen') %}
+        <form class="act-verb" method="post" data-inbox-action
+              action="{{ url_for('inbox.inbox_result_action', result_id=p.id, action='done') }}">{{ csrf_field() }}
+          {{ filter_state() }}
+          <button class="btn" type="submit"
+                  title="{{ 'unpin it and clear it from your queue' if p.pinned_at else 'clear it from your queue' }}{% if p.filed %}; it stays in {{ p.filed | join(', ') }}'s to-do list{% endif %}">Done</button>
+        </form>
+        {% endif %}
+        <form class="act-dismiss" method="post" data-inbox-action data-inbox-verb="dismiss"
+              action="{{ url_for('inbox.inbox_result_action', result_id=p.id, action='dismiss') }}">{{ csrf_field() }}
+          {{ filter_state() }}
+          <input class="dismiss-comment" name="note" data-inbox-dismiss-comment maxlength="300"
+                 placeholder="why (optional) — future analysis learns from this" aria-label="Optional reason for dismissing {{ p.title }}"
+                 title="a typed reason is stored with the dismissal and added to the Inbox feedback file">
+          <button class="btn btn-danger" type="submit"
+                  {% if p.filed %}title="dismiss it and take it out of {{ p.filed | join(', ') }}'s to-do list"{% endif %}>
+            {{ 'Dismiss and remove from ' ~ (p.filed | join(', ')) if p.filed else 'Dismiss' }}</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </article>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<script type="module" nonce="{{ csp_nonce() }}">
+const split = document.querySelector("[data-inbox-split]");
+const list = document.querySelector("[data-inbox-list]");
+const detailPane = document.querySelector("[data-inbox-detail]");
+const statusBox = document.querySelector("#inbox-status");
+
+if (statusBox) {
+  const asyncHeader = { "X-Command-Centre-Async": "inbox", "Accept": "application/json" };
+
+  const cards = () => (list ? Array.from(list.querySelectorAll("[data-inbox-card]")) : []);
+  const rowLink = (card) => card?.querySelector("a[data-inbox-row]");
+  const cardFor = (id) => cards().find((c) => c.dataset.resultId === id) || null;
+  let cursor = list?.querySelector('[aria-current="true"], [aria-selected="true"]')?.closest("[data-inbox-card]") || null;
+
+  // Whatever is doing the work locks while it runs: the detail pane for its own forms, or the
+  // one row whose quick Approve / Dismiss was pressed.
+  const setPending = (pending, root = detailPane) => {
+    const controls = root
+      ? Array.from(root.querySelectorAll("button, input, select, textarea"))
+      : [];
+    for (const control of controls) {
+      if (pending) {
+        control.dataset.inboxWasDisabled = control.disabled ? "1" : "0";
+        control.disabled = true;
+      } else if (control.dataset.inboxWasDisabled) {
+        // only controls this lock touched; a freshly swapped-in pane keeps its own state
+        control.disabled = control.dataset.inboxWasDisabled === "1";
+        delete control.dataset.inboxWasDisabled;
+      }
+    }
+  };
+
+  const showStatus = (message, category = "info") => {
+    statusBox.hidden = false;
+    statusBox.replaceChildren();
+    const flash = document.createElement("p");
+    flash.className = `flash flash-${category}`;
+    flash.textContent = message;
+    statusBox.append(flash);
+  };
+
+  const updateCounts = (counts = {}) => {
+    for (const [key, count] of Object.entries(counts)) {
+      const target = document.querySelector(`[data-inbox-count="${CSS.escape(key)}"]`);
+      if (target) target.textContent = count;
+    }
+  };
+
+  // ---- the one action chooser -------------------------------------------------------------
+  // The server renders the project select and both notes, so the form posts correctly with
+  // JavaScript off. All script does here is show each only for the choice that uses it (project
+  // and send note for Send, reference note for Keep); it re-runs after every swap.
+  const syncChooser = () => {
+    for (const form of document.querySelectorAll("[data-inbox-choose]")) {
+      const picked = form.querySelector("[data-inbox-choose-action]")?.value || "";
+      const dest = form.querySelector("[data-inbox-choose-dest]");
+      if (dest) dest.hidden = picked !== "send";
+      const sendNote = form.querySelector("[data-inbox-choose-send-note]");
+      if (sendNote) sendNote.hidden = picked !== "send";
+      const note = form.querySelector("[data-inbox-choose-note]");
+      if (note) note.hidden = picked !== "keep";
+    }
+  };
+  document.addEventListener("change", (event) => {
+    if (event.target.matches("[data-inbox-choose-action]")) syncChooser();
+  });
+  syncChooser();
+
+  // ---- selection + in-place actions: the server is always the source of truth ------------
+  // Nothing is removed, marked done, or moved before the server answers. An action post gets a
+  // small JSON answer (outcome, the result's state afterwards, fresh counts); only the detail
+  // pane of the next result is fetched, never the whole list again.
+  const applySelection = (id) => {
+    for (const card of cards()) {
+      const link = rowLink(card);
+      const chosen = card.dataset.resultId === id;
+      if (link?.hasAttribute("aria-selected")) {
+        link.setAttribute("aria-selected", chosen ? "true" : "false");
+      } else if (chosen) {
+        link?.setAttribute("aria-current", "true");
+      } else {
+        link?.removeAttribute("aria-current");
+      }
+    }
+    const selectedCard = cardFor(id);
+    if (selectedCard) {
+      cursor = selectedCard;
+      selectedCard.scrollIntoView({ block: "nearest" });
+    }
+  };
+
+  const fetchPage = async (href) => {
+    const response = await fetch(href, { headers: { Accept: "text/html" } });
+    if (!response.ok) throw new Error(`inbox fetch ${response.status}`);
+    return new DOMParser().parseFromString(await response.text(), "text/html");
+  };
+
+  const swapDetail = async (href, push) => {
+    const doc = await fetchPage(href);
+    const fresh = doc.querySelector("[data-inbox-detail]");
+    if (!fresh || !detailPane) throw new Error("no detail pane in response");
+    detailPane.replaceChildren(...fresh.childNodes);
+    syncChooser();
+    if (fresh.dataset.selectedId) {
+      detailPane.dataset.selectedId = fresh.dataset.selectedId;
+      applySelection(fresh.dataset.selectedId);
+    } else {
+      delete detailPane.dataset.selectedId;
+    }
+    if (push) history.pushState({ inboxSel: true }, "", href);
+    return doc;
+  };
+
+  // A failed action leaves the row where it was, with the reason on the card itself.
+  const showError = (host, message) => {
+    if (!host) { showStatus(message, "warn"); return; }
+    const note = document.createElement("p");
+    note.className = "flash flash-warn inbox-error";
+    note.setAttribute("role", "alert");
+    note.dataset.inboxError = "";
+    note.textContent = message;
+    host.append(note);
+  };
+
+  // Success: the row leaves when it no longer belongs to this view (left the Active feed, or
+  // its review state no longer matches the filter; a pinned card always belongs to New). When
+  // the acted row was the open one, the next row opens — or the previous one at the end of the
+  // list. A quick Approve / Dismiss on some OTHER row leaves the open result exactly where it
+  // was. A row that stays is re-read, and a pinned one moves to the top of the list.
+  const settle = async (form, payload, actedId, wasOpen) => {
+    const card = cardFor(actedId);
+    const view = form.elements.namedItem("review")?.value || "";
+    const leaves = !payload.is_active || (
+      view !== "" && view !== "any" && payload.review_state !== view && !(payload.pinned && view === "new")
+    );
+    if (!leaves) {
+      const href = rowLink(card)?.href;
+      if (!href) return;
+      const doc = wasOpen ? await swapDetail(href, false) : await fetchPage(href);
+      const freshRow = Array.from(doc.querySelectorAll("[data-inbox-card]")).find((c) => c.dataset.resultId === actedId);
+      if (freshRow && card) {
+        const row = document.importNode(freshRow, true);
+        card.replaceWith(row);
+        if (payload.pinned) list.prepend(row);
+      }
+      if (wasOpen) applySelection(actedId);
+      return;
+    }
+    const all = cards();
+    const at = all.indexOf(card);
+    const next = at >= 0 ? all[at + 1] || all[at - 1] || null : all[0] || null;
+    card?.remove();
+    if (!cards().length) { window.location.reload(); return; }
+    if (wasOpen && next) await swapDetail(rowLink(next).href, true);
+  };
+
+  const submitAsync = async (event) => {
+    const form = event.target.closest("form");
+    if (!form || !form.matches("[data-inbox-action]")) return;
+    event.preventDefault();
+    const submitter = event.submitter;
+    const action = submitter?.getAttribute("formaction") || form.action;
+    const body = new FormData(form, submitter);
+    // A quick control acts on its own row; a detail-pane form acts on whatever is open.
+    const card = form.closest("[data-inbox-card]");
+    const openId = detailPane?.dataset.selectedId || "";
+    const actedId = card?.dataset.resultId || openId;
+    const errorHost = card || form.closest(".acts") || form.parentElement;
+    errorHost?.querySelectorAll("[data-inbox-error]").forEach((note) => note.remove());
+
+    setPending(true, card || detailPane);
+    try {
+      const response = await fetch(action, { method: "post", body, headers: asyncHeader });
+      if (!(response.headers.get("Content-Type") || "").includes("application/json")) {
+        throw new Error(`That action could not be completed (HTTP ${response.status}).`);
+      }
+      const payload = await response.json();
+      updateCounts(payload.counts);
+      if (response.ok && payload.ok !== false) {
+        showStatus(payload.message || "Inbox updated.", payload.category || "ok");
+        await settle(form, payload, actedId, actedId === openId);
+      } else {
+        showError(errorHost, payload.message || "That action could not be completed.");
+      }
+    } catch (error) {
+      showError(errorHost, error.message || "That action could not be completed.");
+    } finally {
+      setPending(false, card || detailPane);
+    }
+  };
+
+  document.addEventListener("submit", submitAsync);
+
+  const desktopSplit = () => Boolean(split) && window.matchMedia("(min-width: 720px)").matches;
+  const select = (href) => swapDetail(href, true).catch(() => window.location.assign(href));
+
+  list?.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const row = event.target.closest("a[data-inbox-row]");
+    if (!row || !desktopSplit()) return;
+    event.preventDefault();
+    select(row.href);
+  });
+  window.addEventListener("popstate", () => {
+    if (desktopSplit()) swapDetail(window.location.href, false).catch(() => window.location.reload());
+  });
+
+  // Keyboard triage — j/k move · x supporting sources · s no action · d dismiss. Silent no-ops
+  // when focus sits in a field or the selected result has nothing to toggle.
+  const go = (card) => {
+    const a = rowLink(card);
+    if (!a) return;
+    if (desktopSplit()) select(a.href);
+    else window.location.assign(a.href);
+  };
+  const step = (delta) => {
+    const all = cards();
+    if (!all.length) return;
+    const at = Math.max(all.indexOf(cursor), 0);
+    go(all[Math.min(Math.max(at + delta, 0), all.length - 1)]);
+  };
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.closest("input, textarea, select, [contenteditable]")) return;
+    switch (event.key) {
+      case "j": step(1); break;
+      case "k": step(-1); break;
+      case "x": {
+        const sources = detailPane?.querySelector("[data-inbox-sources]");
+        if (sources) { event.preventDefault(); sources.open = !sources.open; }
+        break;
+      }
+      case "d": {
+        const comment = detailPane?.querySelector("[data-inbox-dismiss-comment]");
+        if (comment) { event.preventDefault(); comment.focus(); }
+        break;
+      }
+    }
+  });
+}
+</script>
+
+{% endblock %}

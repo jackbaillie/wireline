@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Wireline wiki update at 10:00 and 22:00 UTC, after the batch triage
+
+[Timer]
+OnCalendar=*-*-* 10:00:00 UTC
+OnCalendar=*-*-* 22:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

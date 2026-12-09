@@ -1,0 +1,8 @@
+[project]
+name = "detection-rules"
+version = "0.5.0"
+requires-python = ">=3.11"
+dependencies = ["pySigma>=2.0", "pySigma-backend-elasticsearch>=2.0", "pyyaml>=6"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]

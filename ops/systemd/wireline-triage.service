@@ -1,0 +1,12 @@
+[Unit]
+Description=Wireline - batch triage: one LLM backend call over everything new since the last run
+OnFailure=wireline-alert@%n.service
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/wireline
+# Waits for a running Inbox analysis to finish first (the wait counts against this timeout), then
+# makes one model call through LLM_BACKEND with at most one retry. The script loads .env itself.
+ExecStart=/usr/bin/python3 %h/wireline/scripts/triage.py
+TimeoutStartSec=7200

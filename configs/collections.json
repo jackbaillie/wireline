@@ -1,0 +1,65 @@
+[
+  {
+    "slug": "ai",
+    "title": "AI",
+    "description": "Artificial intelligence research, models, products, infrastructure, agents, evaluation, and practical use.",
+    "guidance": "Include AI systems and ideas across research, engineering, local and hosted models, agents, tooling, safety, evaluation, and real-world adoption. The item should primarily be about AI rather than merely mention it.",
+    "aliases": ["ai-ml", "machine-learning", "llm", "agents"]
+  },
+  {
+    "slug": "software",
+    "title": "Software",
+    "description": "Software engineering, programming languages, libraries, open source, and developer tools.",
+    "guidance": "Include engineering practice, language and library releases, open-source projects, developer tooling, testing, and architecture. AI-first items belong in AI.",
+    "aliases": ["dev-tools", "programming", "open-source"]
+  },
+  {
+    "slug": "infrastructure",
+    "title": "Infrastructure",
+    "description": "Running systems: cloud, self-hosting, networking, databases, operations, and reliability.",
+    "guidance": "Include hosting, cloud platforms, self-hosted software, networking, storage, databases, observability, deployment, and outage reports.",
+    "aliases": ["self-hosting", "devops", "cloud"]
+  },
+  {
+    "slug": "security",
+    "title": "Security",
+    "description": "Security of software and systems: vulnerabilities and advisories, supply chain, incidents, privacy, and security tooling.",
+    "guidance": "Include vulnerability advisories and supply-chain incidents, secure development and security engineering, offensive and defensive research, privacy and operational security, and security tools and methods.",
+    "aliases": ["infosec", "cybersecurity", "privacy"]
+  },
+  {
+    "slug": "science",
+    "title": "Science",
+    "description": "Research findings and methods across the natural sciences, medicine, and engineering.",
+    "guidance": "Include papers, results, datasets, and methods with a scientific basis. Popular coverage counts when it reports a concrete finding.",
+    "aliases": ["research", "biotech", "health"]
+  },
+  {
+    "slug": "business",
+    "title": "Business",
+    "description": "Building and running companies and products: strategy, customers, distribution, and operations.",
+    "guidance": "Include founder practice, product strategy, business models, sales, marketing, hiring, operations, and fundraising for businesses of any size.",
+    "aliases": ["startups", "founder", "product"]
+  },
+  {
+    "slug": "finance",
+    "title": "Finance",
+    "description": "Economics, financial markets, companies' results, and personal finance.",
+    "guidance": "Include macroeconomics, market structure, company and sector analysis, financial regulation, and personal-finance practice.",
+    "aliases": ["economics", "markets"]
+  },
+  {
+    "slug": "policy",
+    "title": "Policy",
+    "description": "Law, regulation, government, and public policy, including technology policy.",
+    "guidance": "Include legislation, regulation, court decisions, standards, and public-policy debates with concrete consequences.",
+    "aliases": ["law", "regulation"]
+  },
+  {
+    "slug": "world-news",
+    "title": "World news",
+    "description": "International affairs, geopolitics, conflict, diplomacy, elections, and major global events.",
+    "guidance": "Include consequential world events and developments. Items primarily about one of the other subjects belong there.",
+    "aliases": ["geopolitics", "news"]
+  }
+]

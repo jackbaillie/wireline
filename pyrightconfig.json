@@ -1,0 +1,16 @@
+{
+  "typeCheckingMode": "basic",
+  "extraPaths": ["src"],
+  "include": ["src", "scripts", "tests"],
+  "reportMissingTypeArgument": "none",
+  "reportMissingParameterType": "none",
+  "reportUnknownParameterType": "none",
+  "reportUnknownVariableType": "none",
+  "reportUnknownArgumentType": "none",
+  "reportUnknownMemberType": "none",
+  "reportUnknownLambdaType": "none",
+  "reportUnusedCallResult": "none",
+  "reportImplicitStringConcatenation": "none",
+  "reportAny": "none",
+  "reportExplicitAny": "none"
+}

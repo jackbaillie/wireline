@@ -1,0 +1,13 @@
+{
+  "_comment": "Fictional project catalog for testing active and dormant routing.",
+  "orchard": "Counts the paper apples in an imaginary orchard.",
+  "foundry": "Casts cardboard medals for a model railway.",
+  "tremor": "Records vibrations in a jelly castle.",
+  "wireline": "Indexes handwritten recipes for moon cheese.",
+  "market-desk": "Keeps the score at a make-believe acorn exchange.",
+  "homelab": "Measures the flight times of paper airplanes.",
+  "_dormant": {
+    "studio": "Builds miniature sets for sock-puppet plays.",
+    "watchtower": "Tracks kites from a blanket fort."
+  }
+}

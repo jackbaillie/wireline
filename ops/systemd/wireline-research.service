@@ -1,0 +1,12 @@
+[Unit]
+Description=Wireline - daily web research: one sandboxed agent turn, findings stored as items
+OnFailure=wireline-alert@%n.service
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/wireline
+# Skips with one line when RESEARCH_ENABLED=0, no tool-capable agent CLI is set (AGENT_CLI) or
+# today's run already succeeded. The script loads settings itself.
+ExecStart=/usr/bin/python3 %h/wireline/scripts/research.py
+TimeoutStartSec=1200

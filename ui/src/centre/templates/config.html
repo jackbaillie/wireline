@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Settings · Wireline{% endblock %}
+{% block content %}
+
+<header class="page-head">
+  <h1>Settings</h1>
+  <p class="page-sum">The files that tell Wireline about you, how to score what it collects and where to collect from.</p>
+</header>
+
+{% macro card_head(title, caption, path, badges='') %}
+<header class="cfg-card-head">
+  <div class="cfg-card-title">
+    <h3>{{ title }}</h3>
+    <p class="cfg-caption">{{ caption }}</p>
+  </div>
+  <div class="cfg-card-badges">{{ badges }}</div>
+</header>
+<p class="cfg-path" title="{{ path }}">{{ path }}</p>
+{% endmacro %}
+
+{% macro meta_badges(doc) %}
+{% if doc.exists is defined and not doc.exists %}<span class="badge badge-warn">not created yet — saving creates it</span>{% endif %}
+{% if doc.size is defined and not doc.error %}<span class="snap-age">{{ doc.size }} bytes</span>{% endif %}
+{% if doc.modified %}<span class="snap-age" title="{{ doc.modified }}">modified {{ doc.modified | ago }}</span>{% endif %}
+{% endmacro %}
+
+{% macro doc_editor(doc, note='Saving keeps the previous version as a .bak file next to it.', tall=True, code=False) %}
+<article class="cfg-card cfg-card-wide">
+  {{ card_head(doc.title, doc.caption, doc.path, meta_badges(doc)) }}
+  {{ caller() if caller is defined else '' }}
+  {% if doc.error %}
+  <p class="cfg-caption">Could not read this document: {{ doc.error }}</p>
+  {% else %}
+  <form method="post" action="{{ url_for('config.doc_save') }}">{{ csrf_field() }}
+    <input type="hidden" name="doc" value="{{ doc.id }}">
+    <textarea class="cfg-text{{ ' cfg-text-tall' if tall }}" name="body" {% if code %}spellcheck="false"{% endif %} aria-label="{{ doc.title }} content">{{ doc.body }}</textarea>
+    <div class="cfg-actions">
+      <button class="btn btn-primary" type="submit">Save {{ doc.title }}</button>
+      <span class="cfg-note">{{ note }}</span>
+    </div>
+  </form>
+  {% endif %}
+</article>
+{% endmacro %}
+
+{# ---- About you: who reads what + the shared about-me context ----------------------------- #}
+<section class="panel" id="about-you">
+  <h2>About you</h2>
+  <h3 class="cfg-subhead">Who reads what</h3>
+  <ul class="cfg-who">
+    <li><span class="mono">about-me.md</span> — your goals, projects, setup and what should interrupt you. The scheduled review reads it to decide what becomes an alert or a proposal.</li>
+    <li><span class="mono">profile.md</span> — what you care about. Used to score every item, pick what gets a closer read and write the daily brief.</li>
+    <li><span class="mono">preferences-learned.md</span> — preferences from the comments you leave when you dismiss something in the Inbox. Used for scoring and picking what gets a closer read.</li>
+    <li><span class="mono">projects.json</span> — the projects that receive notes and proposals; see <a href="{{ url_for('projects.projects_page') }}#routing">Projects → Where notes go</a>.</li>
+    <li>House voice (<span class="mono">src/intel/voice.py</span>) — the writing style added to every model prompt; see <a href="#code-prompts">the prompts below</a>.</li>
+  </ul>
+  <div class="cfg-grid">
+    {{ doc_editor(docs['about-me']) }}
+  </div>
+</section>
+
+{# ---- Scoring: profile.md + preferences-learned.md ------------------------------------- #}
+<section class="panel">
+  <h2>Scoring</h2>
+  <div class="cfg-grid">
+    {{ doc_editor(docs['profile']) }}
+    {{ doc_editor(docs['preferences'], tall=False) }}
+  </div>
+</section>
+
+{# ---- Sources: configs/sources.json, the feed sources --------------------------------------- #}
+<section class="panel">
+  <h2>Sources</h2>
+  <div class="cfg-grid">
+    {% call doc_editor(docs['sources'], note="Checked for mistakes before it is saved. The previous version is kept as a .bak file.", code=True) %}
+    <p class="cfg-note cfg-note-warn">Every new feed or repo adds items that cost model calls to score — check
+      the cost of a new source before saving.</p>
+    {% endcall %}
+  </div>
+</section>
+
+{# ---- Code-owned prompts Wireline sends the models — read-only, imported from src/intel -- #}
+<section class="panel" id="code-prompts">
+  <h2>Prompts Wireline sends the models
+    <span class="facet-note">read-only · they live in the code under src/intel</span>
+  </h2>
+  <p class="cfg-caption cfg-prompts-lede">Every prompt goes out through the model backend you set up
+    (<span class="mono">LLM_BACKEND</span>: an OpenAI-compatible API or a local command-line tool).</p>
+  <div class="cfg-prompts">
+    {% for p in code_prompts %}
+    {% if loop.changed(p.group) %}<h3 class="cfg-subhead">{{ p.group }}</h3>{% endif %}
+    <details class="cfg-prompt" id="prompt-{{ p.id }}">
+      <summary>
+        <span class="cfg-prompt-head">
+          <span class="cfg-prompt-title">{{ p.title }}</span>
+          {% if p.error %}<span class="badge badge-fail">unavailable</span>
+          {% else %}<span class="snap-age">{{ '{:,}'.format(p.size) }} bytes</span>{% endif %}
+        </span>
+        <span class="cfg-prompt-caption">{{ p.caption }}</span>
+        {% if p.error %}<span class="cfg-prompt-error">Could not load {{ p.source }}: {{ p.error }}</span>{% endif %}
+      </summary>
+      <p class="cfg-path">{{ p.source }}</p>
+      {% if not p.error %}<pre class="cfg-prompt-body">{{ p.body }}</pre>{% endif %}
+    </details>
+    {% endfor %}
+  </div>
+</section>
+
+{% endblock %}

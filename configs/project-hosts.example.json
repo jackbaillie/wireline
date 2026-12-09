@@ -1,0 +1,16 @@
+{
+  "_comment": "Where project repositories live. `wireline.py setup` creates configs/project-hosts.json (gitignored); otherwise copy this file there. No project is offered for filing until that file exists. Once it does, checkouts directly under PROJECTS_DIR on this machine are discovered; `hosts` adds remote machines reached over SSH (key = short host label used in `<host>:<project>` targets, never this machine's own hostname; `root` = absolute directory holding the checkouts). `canonical_hosts` picks the host for a project checked out on several machines (a remote host key or this machine's short hostname). `excluded_repos` are never offered. `directories` maps a logical project name to a differently named local checkout directory.",
+  "hosts": {
+    "server": {
+      "ssh_target": "server",
+      "root": "/opt/projects"
+    }
+  },
+  "canonical_hosts": {
+    "platform-infra": "server"
+  },
+  "excluded_repos": [
+    "scratch"
+  ],
+  "directories": {}
+}

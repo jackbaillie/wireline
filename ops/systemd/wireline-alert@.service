@@ -1,0 +1,7 @@
+[Unit]
+Description=Wireline - post a failure alert for %i to the Telegram errors topic
+
+[Service]
+Type=oneshot
+# The script loads .env with the stack's own parser, so a malformed .env line cannot stop the alert.
+ExecStart=/usr/bin/python3 %h/wireline/scripts/intel_alert.py %i

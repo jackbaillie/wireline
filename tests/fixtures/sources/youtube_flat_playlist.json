@@ -1,0 +1,5 @@
+{"_type": "playlist", "id": "PLexampleexampleexample01", "title": "Wireline", "entries": [
+ {"_type": "url", "ie_key": "Youtube", "id": "save0000001", "url": "https://www.youtube.com/watch?v=save0000001", "title": "A talk worth keeping", "channel": "Other Channel", "channel_id": "UCbbbbbbbbbbbbbbbbbbbbbb", "duration": 1800, "description": null},
+ {"_type": "url", "ie_key": "Youtube", "id": "gone0000001", "url": "https://www.youtube.com/watch?v=gone0000001", "title": "[Private video]", "channel": null, "duration": null},
+ {"_type": "url", "ie_key": "Youtube", "id": "save0000002", "url": "https://www.youtube.com/watch?v=save0000002", "title": "Second save", "uploader": "Third Channel", "duration": 600}
+]}

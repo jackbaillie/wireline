@@ -1,0 +1,9 @@
+[Unit]
+Description=Ingest scheduled web-agent reports at 06:45 and 18:45 UTC, before the collector
+
+[Timer]
+OnCalendar=*-*-* 06,18:45:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

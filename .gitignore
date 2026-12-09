@@ -1,0 +1,47 @@
+# Secrets you write yourself, the non-secret settings `wireline.py setup` writes, local runtime
+.env
+.env.*
+!.env.example
+configs/settings.env
+runtime/
+state/
+logs/
+*.sqlite3
+*.db
+
+# Demo data written by the demo runner
+.wireline-demo/
+
+# Local source lanes (feeds, repos, channels); configs/sources.example.json is committed
+configs/sources.json
+
+# Personal interest profile (drives scoring) — keep local; template is committed
+configs/profile.md
+# Shared "about me" doc for every judging step (edited on the UI Config page)
+configs/about-me.md
+# Backup/scratch copies of any local config (e.g. profile.md.bak from hand-editing)
+configs/*.bak
+configs/*.orig
+
+# Learned preferences (dismiss-comment feedback, feeds scoring) — local; template committed
+configs/preferences-learned.md
+
+# Project routing map and project hosts — local; *.example.json templates are committed
+configs/projects.json
+configs/project-hosts.json
+configs/focus.json
+configs/vocabulary.json
+
+# Focus setup baselines — local; only the README template is committed
+configs/focus/baselines/*.md
+!configs/focus/baselines/README.md
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+
+# Editor
+.vscode/
+.idea/
+docs/private/

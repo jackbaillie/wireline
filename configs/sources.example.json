@@ -1,0 +1,56 @@
+{
+  "_comment": "Starter sources. Copy to configs/sources.json (gitignored) and edit; Wireline reads this example only while that file is missing. The personalised scorer decides what is relevant, so these sources can stay broad. The default set covers AI and agents, software engineering and developer-platform changelogs. Security feeds are optional: merge the entries from configs/sources.security.example.json if you want them.",
+  "http": {
+    "timeout_seconds": 20,
+    "retries": 3
+  },
+  "rss": {
+    "enabled": true,
+    "feeds": [
+      {"name": "Simon Willison's Weblog", "url": "https://simonwillison.net/atom/everything/", "category": "ai"},
+      {"name": "Latent Space", "url": "https://www.latent.space/feed", "category": "ai"},
+      {"name": "Hugging Face Blog", "url": "https://huggingface.co/blog/feed.xml", "category": "ai"},
+      {"name": "OpenAI News", "url": "https://openai.com/news/rss.xml", "category": "ai"},
+      {"name": "Google AI Blog", "url": "https://blog.google/technology/ai/rss/", "category": "ai"},
+      {"name": "The GitHub Blog", "url": "https://github.blog/feed/", "category": "engineering"},
+      {"name": "GitHub Changelog", "url": "https://github.blog/changelog/feed/", "category": "changelog"},
+      {"name": "The Cloudflare Blog", "url": "https://blog.cloudflare.com/rss/", "category": "engineering"},
+      {"name": "Martin Fowler", "url": "https://martinfowler.com/feed.atom", "category": "engineering"},
+      {"name": "Julia Evans", "url": "https://jvns.ca/atom.xml", "category": "engineering"},
+      {"name": "LWN.net", "url": "https://lwn.net/headlines/rss", "category": "engineering"}
+    ]
+  },
+  "hackernews": {
+    "enabled": true,
+    "min_score": 150,
+    "max_items": 30,
+    "top_comments": 3
+  },
+  "github": {
+    "enabled": true,
+    "repos": [
+      {"repo": "openai/codex", "releases": true},
+      {"repo": "anthropics/claude-code", "releases": true},
+      {"repo": "modelcontextprotocol/python-sdk", "releases": true},
+      {"repo": "astral-sh/uv", "releases": true},
+      {"repo": "ollama/ollama", "releases": true}
+    ]
+  },
+  "telegram": {
+    "enabled": false,
+    "channels": [
+      {"channel": "durov", "max_items": 20}
+    ]
+  },
+  "youtube": {
+    "_comment": "Followed channels (an @handle, a UC... channel id or a channel URL) and playlists you save videos to (playlist URL). Playlist videos are treated as deliberate saves. Transcripts need yt-dlp; see docs/youtube.md.",
+    "enabled": false,
+    "channels": [
+      {"channel": "@3blue1brown"}
+    ],
+    "playlists": [],
+    "_playlists_example": [{"playlist": "https://www.youtube.com/playlist?list=PLxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "Wireline"}],
+    "max_transcripts_per_run": 10,
+    "transcript_pause_seconds": 5
+  }
+}

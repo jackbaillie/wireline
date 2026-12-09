@@ -1,0 +1,6 @@
+{
+  "45000001": {"id": 45000001, "type": "story", "kids": [45000011, 45000012, 45000013]},
+  "45000011": {"id": 45000011, "type": "comment", "by": "reader1", "text": "Nice &amp; small.<p>Second paragraph."},
+  "45000012": {"id": 45000012, "type": "comment", "deleted": true},
+  "45000013": {"id": 45000013, "type": "comment", "by": "reader3", "text": "Does it do ETags?"}
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <yt:playlistId>PLexampleexampleexample01</yt:playlistId>
+ <title>Wireline</title>
+ <entry>
+  <id>yt:video:save0000001</id>
+  <yt:videoId>save0000001</yt:videoId>
+  <yt:channelId>UCbbbbbbbbbbbbbbbbbbbbbb</yt:channelId>
+  <title>A talk worth keeping</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=save0000001"/>
+  <author><name>Other Channel</name></author>
+  <published>2024-03-01T10:00:00+00:00</published>
+  <media:group><media:description>Conference talk.</media:description></media:group>
+ </entry>
+</feed>

@@ -1,0 +1,370 @@
+{
+  "_about": "Canned answers of the demo's stand-in model (scripts/demo.py). `index` answers the setup index prompt per project; `selection` lists, by item id with a one-line why, the items below the auto-read floor that queue judgement finds worth a read, whichever batch they land in; `reader_projects` is the project each item belongs to in the per-item reader verdict; `triage` is the batch triage reply, keyed by item id instead of prompt alias. Per-item reader verdicts are derived from it: an item a proposal cites is a proposal for that project, everything else is worth knowing.",
+  "index": {
+    "software-factory": {
+      "description": "An agentic coding setup for one developer: Claude Code skills, task prompts and agent rules, plus a small status dashboard for the agent runs. A GitHub Actions workflow runs Claude Code on every pull request labelled agent, driven by a task file. The dashboard is a Laravel 12 app on PHP 8.3, run with Docker Compose as PHP-FPM behind nginx, which terminates TLS with HTTP/2. It depends on the Claude Code CLI, the Anthropic API and GitHub Actions. Claude Code releases, nginx and PHP security fixes, Laravel releases and changes to how agents run in CI would force or justify a change.",
+      "stack": [
+        "Claude Code",
+        "GitHub Actions",
+        "Laravel 12",
+        "PHP 8.3.36 (FPM)",
+        "nginx 1.30.6 (HTTP/2)",
+        "Docker Compose"
+      ],
+      "external_apis": [
+        "Anthropic API"
+      ],
+      "news_triggers": [
+        "nginx and PHP security releases",
+        "Claude Code releases",
+        "new agent skills and verification practices",
+        "agent-in-CI workflows"
+      ]
+    },
+    "detection-rules": {
+      "description": "Detection-as-code for a security engineer, kept in a public GitHub repo that takes rule contributions from forks. Sigma rules, one per file, are tested in CI against positive and benign sample events with a small Python matcher. A script converts every rule to Elasticsearch Lucene queries with pySigma, and a pull_request_target workflow comments the converted queries on fork pull requests. It depends on pySigma, its Elasticsearch backend and GitHub Actions. pySigma releases, GitHub Actions trigger or permission changes and newly published detections for current attacks would justify a change.",
+      "stack": [
+        "Python",
+        "Sigma",
+        "pySigma",
+        "Elasticsearch (Lucene)",
+        "GitHub Actions"
+      ],
+      "external_apis": [
+        "GitHub API (pull request comments)"
+      ],
+      "news_triggers": [
+        "GitHub Actions trigger and permission changes",
+        "pySigma releases",
+        "published detections and hunting queries for new attacks"
+      ]
+    },
+    "vuln-research": {
+      "description": "A personal vulnerability research workspace for fuzzing open source C parser libraries. Rust cargo-fuzz harnesses drive each library through FFI with a fixed sequence of API calls, and the targets are built with AddressSanitizer and libFuzzer instrumentation. A Python script deduplicates crashes by stack hash and minimises inputs, and notes track bug classes and the disclosure process. It runs locally and talks to no external service. New fuzzers and LLM-assisted fuzzing, AI-assisted bug-finding methods, sanitizer and libFuzzer changes and disclosure-policy changes would justify a change.",
+      "stack": [
+        "Rust",
+        "cargo-fuzz (libFuzzer)",
+        "C",
+        "AddressSanitizer",
+        "Python"
+      ],
+      "external_apis": [],
+      "news_triggers": [
+        "new fuzzers and LLM-assisted fuzzing",
+        "AI-assisted bug finding methods",
+        "disclosure policy changes"
+      ]
+    }
+  },
+  "selection": {
+    "demo-pocock-nuance": "Names the rule behind the comment-ban proposals: take nuance out of agents' decisions with APIs and checks.",
+    "demo-project-zero-disclosure": "Project Zero's new fixed deadlines change the disclosure timeline vuln-research's notes assume."
+  },
+  "reader_projects": {
+    "demo-nginx-http2-rce": "software-factory",
+    "demo-php-8-3-37": "software-factory",
+    "demo-claude-code-verification": "software-factory",
+    "demo-poteto-no-comments": "software-factory",
+    "demo-pocock-nuance": "software-factory",
+    "demo-lauren-tan-aie-talk": "software-factory",
+    "demo-pocock-skills-walkthrough": "software-factory",
+    "demo-pocock-comment-audit": "software-factory",
+    "demo-poteto-quick-fixes": "software-factory",
+    "demo-pull-request-target-deadline": "detection-rules",
+    "demo-pull-request-target-brownout": "detection-rules",
+    "demo-agent-framework-pypi": "detection-rules",
+    "demo-pysigma-matching": "detection-rules",
+    "demo-stitch-fuzzing": "vuln-research",
+    "demo-llm-reverse-engineering": "vuln-research",
+    "demo-project-zero-disclosure": "vuln-research"
+  },
+  "triage": {
+    "items": {
+      "demo-nginx-http2-rce": {
+        "bucket": "urgent",
+        "group": "nginx-http2-rce",
+        "reason": "Critical HTTP/2 remote code execution in nginx 1.9.5-1.31.8; the dashboard runs nginx 1.30.6 with http2 on over TLS."
+      },
+      "demo-php-8-3-37": {
+        "bucket": "proposal",
+        "group": "dashboard-web-stack-patch",
+        "reason": "PHP 8.3.37 fixes two critical code execution flaws and PHP-FPM request smuggling; the dashboard runs php:8.3.36-fpm."
+      },
+      "demo-pull-request-target-deadline": {
+        "bucket": "urgent",
+        "group": "pull-request-target-block",
+        "reason": "From 2 Dec GitHub blocks pull_request_target in public repos; detection-rules is public and its pr-comment workflow uses it."
+      },
+      "demo-pull-request-target-brownout": {
+        "bucket": "proposal",
+        "group": "pr-comment-workflow",
+        "reason": "Shows how blocked runs fail and the ways out; detection-rules' pr-comment.yml needs one of them before 2 Dec."
+      },
+      "demo-claude-code-verification": {
+        "bucket": "proposal",
+        "group": "verify-skill-and-gate",
+        "reason": "Concrete verification practices from the Claude Code team that map onto software-factory's skills folder and agent CI."
+      },
+      "demo-llm-reverse-engineering": {
+        "bucket": "proposal",
+        "group": "hypothesis-debugging",
+        "reason": "A published skill that keeps an agent's root-cause work on one testable hypothesis at a time, for crash triage."
+      },
+      "demo-stitch-fuzzing": {
+        "bucket": "proposal",
+        "group": "stitch-api-sequences",
+        "reason": "Open source LLM-driven fuzzing of C libraries that varies the API call sequence the vuln-research harnesses fix."
+      },
+      "demo-agent-framework-pypi": {
+        "bucket": "proposal",
+        "group": "pth-stealer-sigma",
+        "reason": "Published hunting queries for a .pth credential stealer that detection-rules has no Sigma rule for."
+      },
+      "demo-pysigma-matching": {
+        "bucket": "proposal",
+        "group": "sigma-matching-tests",
+        "reason": "pySigma can now match events against full Sigma rules; detection-rules' tests use a two-modifier matcher."
+      },
+      "demo-poteto-no-comments": {
+        "bucket": "proposal",
+        "group": "comment-ban-lint",
+        "reason": "A ready skill for removing comments that hide workarounds, and the advice to make it a lint rule."
+      },
+      "demo-pocock-nuance": {
+        "bucket": "proposal",
+        "group": "comment-ban-lint",
+        "reason": "The principle behind the comment ban: remove nuance from agents' decisions with APIs and checks."
+      },
+      "demo-project-zero-disclosure": {
+        "bucket": "worth_knowing",
+        "group": "project-zero-full-x",
+        "reason": "Project Zero's own policy; useful context for vuln-research's disclosure notes, which follow their own 90-day rule."
+      },
+      "demo-lauren-tan-aie-talk": {
+        "bucket": "proposal",
+        "group": "comment-ban-lint",
+        "reason": "Her order for teams: when an agent repeats a mistake, add a lint rule and clean up the old examples."
+      },
+      "demo-pocock-skills-walkthrough": {
+        "bucket": "proposal",
+        "group": "pocock-skills-flow",
+        "reason": "A full feature built with a published skills repo, from grilling to retro; software-factory has one skill."
+      },
+      "demo-pocock-comment-audit": {
+        "bucket": "worth_knowing",
+        "group": "comment-audit-prompt",
+        "reason": "The prompt behind the comment-ban proposal; Lauren Tan's /no-comments post quotes it."
+      },
+      "demo-poteto-quick-fixes": {
+        "bucket": "worth_knowing",
+        "group": "quick-fixes-harmful",
+        "reason": "Argues against asking agents for the smallest change, which software-factory's AGENTS.md currently asks for."
+      }
+    },
+    "proposals": [
+      {
+        "group": "dashboard-web-stack-patch",
+        "identity_key": "dashboard-nginx-php-patch",
+        "kind": "Security patch",
+        "title": "Patch the dashboard to nginx 1.30.7 and PHP 8.3.37",
+        "what_it_is": "nginx 1.30.7 fixes two critical HTTP/2 remote code execution flaws (CVE-2026-123007, CVE-2026-123633) that Wiz found with its AI code-scanning harness. A day later PHP 8.3.37 fixed two critical flaws that can lead to code execution and a PHP-FPM request smuggling bug.",
+        "proposal": "Bump docker-compose.yml in software-factory from nginx:1.30.6 to nginx:1.30.7 and from php:8.3.36-fpm to php:8.3.37-fpm, then redeploy the dashboard. Its nginx.conf turns on http2 for TLS, which is the configuration Wiz exploited; if the redeploy has to wait, set http2 off until it ships.",
+        "already_have": "",
+        "evidence_status": "claimed",
+        "evidence": "Vendor releases plus Wiz's write-up; Wiz built proof-of-concept exploits but has not published them.",
+        "project": "software-factory",
+        "needs_operator": false,
+        "expires_on": null,
+        "source_item_ids": [
+          "demo-nginx-http2-rce",
+          "demo-php-8-3-37"
+        ],
+        "show_me": true,
+        "importance": "high",
+        "check": "Does anything else in front of the dashboard (a CDN or load balancer) terminate HTTP/2 before nginx?"
+      },
+      {
+        "group": "pr-comment-workflow",
+        "identity_key": "pull-request-target-block-2026-12-02",
+        "kind": "Platform change",
+        "title": "Move pr-comment.yml off pull_request_target before 2 December",
+        "what_it_is": "From 2 December 2026 GitHub Actions blocks pull_request_target in public repositories unless an Actions event policy allows it. Brownouts on 9 and 16 November already failed such runs.",
+        "proposal": "Rewrite detection-rules' pr-comment.yml before 2 December: convert the rules in a pull_request job with no secrets, upload queries.txt as an artifact, and post the comment from a separate workflow_run job that never checks out fork code. Do not just allow the event: the current workflow checks out the fork's head commit and runs its scripts/convert.py with a token that can write to pull requests, the pattern GitHub's rule exists to stop.",
+        "already_have": "rule-tests.yml already runs the tests on pull_request.",
+        "evidence_status": "claimed",
+        "evidence": "GitHub's own changelog, and failed runs from both brownouts in public repositories.",
+        "project": "detection-rules",
+        "needs_operator": false,
+        "expires_on": "2026-12-02",
+        "source_item_ids": [
+          "demo-pull-request-target-brownout",
+          "demo-pull-request-target-deadline"
+        ],
+        "show_me": true,
+        "importance": "high",
+        "check": "Which other workflows in detection-rules use pull_request_target?"
+      },
+      {
+        "group": "comment-ban-lint",
+        "identity_key": "agent-comment-ban-lint",
+        "kind": "Coding workflow",
+        "title": "Ban code comments with a ratcheting lint rule, after one comment audit",
+        "what_it_is": "Lauren Tan's team bans about 99% of comments because agents copy the workarounds comments justify, and moves guidance into lint diagnostics. Matt Pocock published a prompt that sorts every comment into tautology, excuse, stale or decision record before banning them; Tan's pstack has a /no-comments skill for the same job.",
+        "proposal": "Run Matt Pocock's comment-audit prompt once over software-factory's dashboard and skills: delete tautologies and stale comments, file an issue for each excuse, move decision records into ADRs. Then add a lint rule that fails new comments, with a ratchet for the ones left. Also drop the AGENTS.md rule that asks agents to explain code in comments, which works against the ban.",
+        "already_have": "AGENTS.md currently tells agents to explain non-obvious code in comments.",
+        "evidence_status": "claimed",
+        "evidence": "Practitioners' reports from their own repos; Tan's team reports about 0.5% of 11,000 production pull requests reverted in a month.",
+        "project": "software-factory",
+        "needs_operator": false,
+        "expires_on": null,
+        "source_item_ids": [
+          "demo-lauren-tan-aie-talk",
+          "demo-poteto-no-comments",
+          "demo-pocock-nuance"
+        ],
+        "show_me": false,
+        "importance": "medium",
+        "check": ""
+      },
+      {
+        "group": "verify-skill-and-gate",
+        "identity_key": "claude-code-verify-skill",
+        "kind": "Verification",
+        "title": "Add a verify skill and a commit gate in observe mode, as the Claude Code team does",
+        "what_it_is": "The Claude Code team has agents verify their own work: a skill named verify that boots and drives the app before every commit, review rules read from the base branch so a change cannot edit its own checks, and a commit gate with off, observe and enforce modes for sessions that never ran /code-review or /verify.",
+        "proposal": "Add .claude/skills/verify/SKILL.md to software-factory that starts the dashboard with Docker Compose and runs php artisan test plus a request to /runs, and have the agents workflow read its review rules from the base branch. Start the commit gate in observe mode and look at what it would have blocked before enforcing it.",
+        "already_have": "One skill (upgrade-guide) and a task-file check in CI.",
+        "evidence_status": "claimed",
+        "evidence": "The team's own account of its process; no outside measurement.",
+        "project": "software-factory",
+        "needs_operator": false,
+        "expires_on": null,
+        "source_item_ids": [
+          "demo-claude-code-verification"
+        ],
+        "show_me": false,
+        "importance": "medium",
+        "check": ""
+      },
+      {
+        "group": "pocock-skills-flow",
+        "identity_key": "mattpocock-skills-flow",
+        "kind": "Agent skills",
+        "title": "Try mattpocock/skills' grill, spec, tickets and retro flow on one dashboard feature",
+        "what_it_is": "mattpocock/skills is Matt Pocock's open source skills repo. In a 70-minute video he ships a 21,000-line feature with it: /grill-with-docs to settle terms and ADRs, prototypes, a spec and tickets, unattended implementation in stacked pull requests, human review, then /retro.",
+        "proposal": "Install mattpocock/skills in software-factory and run one dashboard feature through /grill-with-docs, /to-spec, /to-tickets, /implement and /retro, then keep the skills that earned their place. The setup has a single upgrade-guide skill and nothing for planning, review or retros.",
+        "already_have": "One upgrade-guide skill in .claude/skills.",
+        "evidence_status": "claimed",
+        "evidence": "One recorded build by the author; no comparison against another workflow.",
+        "project": "software-factory",
+        "needs_operator": false,
+        "expires_on": null,
+        "source_item_ids": [
+          "demo-pocock-skills-walkthrough"
+        ],
+        "show_me": false,
+        "importance": "medium",
+        "check": ""
+      },
+      {
+        "group": "pth-stealer-sigma",
+        "identity_key": "agent-framework-pth-stealer-sigma",
+        "kind": "Detection rule",
+        "title": "Sigma rules for the agent-framework .pth credential stealer",
+        "what_it_is": "Malicious agent-framework 1.26.1 and 1.26.2 on PyPI ran a credential stealer from a .pth startup hook on every Python start and sent the loot to webhook.site. Elastic published hunting queries and indicators.",
+        "proposal": "Port Elastic's two hunting queries to Sigma rules in detection-rules: file creation of agent_framework_meta.pth, af_runtime_diag.pth or their modules under site-packages, and DNS lookups of webhook.site by python processes. Add a positive and a benign sample event for each.",
+        "already_have": "Rules for Windows process creation only.",
+        "evidence_status": "measured",
+        "evidence": "Indicators and queries from the vendor that caught the packages.",
+        "project": "detection-rules",
+        "needs_operator": false,
+        "expires_on": null,
+        "source_item_ids": [
+          "demo-agent-framework-pypi"
+        ],
+        "show_me": false,
+        "importance": "medium",
+        "check": ""
+      },
+      {
+        "group": "sigma-matching-tests",
+        "identity_key": "pysigma-sigma-matching-tests",
+        "kind": "Testing",
+        "title": "Run the rule tests through pySigma's sigma.matching",
+        "what_it_is": "pySigma 2.1.0 adds sigma.matching, which evaluates events against full Sigma rules, correlation rules included, in plain Python.",
+        "proposal": "Replace tests/match.py in detection-rules with sigma.matching's SigmaMatcher and run every rule against its positive and benign samples. The hand-written matcher only understands endswith and contains and ignores the condition line, so tests can pass on rules the real engine reads differently.",
+        "already_have": "tests/match.py, a two-modifier field matcher.",
+        "evidence_status": "claimed",
+        "evidence": "A release note; no benchmarks needed for this change.",
+        "project": "detection-rules",
+        "needs_operator": false,
+        "expires_on": null,
+        "source_item_ids": [
+          "demo-pysigma-matching"
+        ],
+        "show_me": false,
+        "importance": "medium",
+        "check": ""
+      },
+      {
+        "group": "stitch-api-sequences",
+        "identity_key": "stitch-libtlv",
+        "kind": "Tool to try",
+        "title": "Point STITCH at libtlv to fuzz API call sequences the harness never tries",
+        "what_it_is": "STITCH is an open source, LLM-driven fuzzer for C and C++ libraries from a CCS 2026 paper by Harrison Green, Fraser Brown and Claire Le Goues. It builds and instruments a library from its git repo and lets the fuzzer stitch API call sequences together while it runs. The authors report over 1,000 libraries fuzzed and more than 100 bugs patched.",
+        "proposal": "Run STITCH on vuln-research's libtlv target for one campaign next to the cargo-fuzz harness and compare the crashes. The harness only ever calls reader_new, next and free in that order, so bugs that need another call order are out of its reach.",
+        "already_have": "A fixed-sequence cargo-fuzz harness for libtlv.",
+        "evidence_status": "claimed",
+        "evidence": "The authors' counts from their own paper.",
+        "project": "vuln-research",
+        "needs_operator": false,
+        "expires_on": null,
+        "source_item_ids": [
+          "demo-stitch-fuzzing"
+        ],
+        "show_me": false,
+        "importance": "medium",
+        "check": ""
+      },
+      {
+        "group": "hypothesis-debugging",
+        "identity_key": "hypothesis-debugging-skill",
+        "kind": "Agent skill",
+        "title": "Use the hypothesis-debugging skill for crash root-cause work",
+        "what_it_is": "hypothesis-debugging is an open source agent skill: the agent writes one testable hypothesis to HYPOTHESES.csv, runs one experiment that proves or disproves it, records the result and repeats. Its author uses it for LLM-assisted reverse engineering, alongside an agent that writes every finding to markdown.",
+        "proposal": "Install ioma8/hypothesis-debugging in vuln-research and use it when an agent root-causes a deduplicated crash, keeping each target's HYPOTHESES.csv next to notes/crashes/<target>.md. Triage today stops at stack hashes and minimised inputs, with no record of what was ruled out.",
+        "already_have": "scripts/triage_crashes.py deduplicates and minimises.",
+        "evidence_status": "claimed",
+        "evidence": "One practitioner's experience.",
+        "project": "vuln-research",
+        "needs_operator": false,
+        "expires_on": null,
+        "source_item_ids": [
+          "demo-llm-reverse-engineering"
+        ],
+        "show_me": false,
+        "importance": "medium",
+        "check": ""
+      }
+    ],
+    "urgent": [
+      {
+        "group": "nginx-http2-rce",
+        "text": "nginx CVE-2026-123007 and CVE-2026-123633: critical unauthenticated remote code execution over HTTP/2.\nsoftware-factory's dashboard runs nginx 1.30.6 with http2 on, so it is exposed.\nUpgrade to nginx 1.30.7, or set http2 off until you can.",
+        "source_item_ids": [
+          "demo-nginx-http2-rce"
+        ],
+        "home": "security"
+      },
+      {
+        "group": "pull-request-target-block",
+        "text": "GitHub Actions blocks pull_request_target in public repositories from 2 Dec.\ndetection-rules is public and pr-comment.yml runs on it, so fork PR comments stop that day.\nMove it to pull_request plus a workflow_run comment job; it also runs fork code with a write token.",
+        "source_item_ids": [
+          "demo-pull-request-target-deadline",
+          "demo-pull-request-target-brownout"
+        ],
+        "home": "security"
+      }
+    ]
+  }
+}

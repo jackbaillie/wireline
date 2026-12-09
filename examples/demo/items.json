@@ -1,0 +1,312 @@
+[
+  {
+    "id": "demo-nginx-http2-rce",
+    "source": "rss",
+    "source_kind": "rss",
+    "captured_at": "2026-11-18T15:40:00+00:00",
+    "published_at": "2026-11-18T15:13:20+00:00",
+    "title": "Unauthenticated remote code execution in NGINX: CVE-2026-123633 and CVE-2026-123007",
+    "url": "https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities",
+    "author": "Nir Ohfeld, Wiz Research",
+    "summary": "Wiz Research discloses two critical (CVSS 4.0 9.2) remote code execution flaws in NGINX's HTTP/2 code, both found with Wiz Atlas, its AI code-scanning harness, and reported independently by four other teams. CVE-2026-123007, an integer underflow in HTTP/2 flow control, affects 1.9.5 to 1.31.8 in default configurations with HTTP/2 enabled; Wiz confirmed code execution over TLS on a server that only serves static files. CVE-2026-123633, a use-after-free, affects 1.19.7 to 1.31.8 when NGINX proxies HTTP/2 traffic and runs short of connection slots. F5 fixed both in nginx 1.30.7 stable and 1.31.9 mainline, released on 18 November with fixes for eight more CVEs. Wiz built proof-of-concept exploits and is not publishing them. Until you upgrade, turn HTTP/2 off.",
+    "tags": [
+      "security-advisory"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-php-8-3-37",
+    "source": "rss",
+    "source_kind": "rss",
+    "captured_at": "2026-11-19T09:00:00+00:00",
+    "published_at": "2026-11-19T00:00:00+00:00",
+    "title": "PHP 8.3.37 released!",
+    "url": "https://www.php.net/ChangeLog-8.php#8.3.37",
+    "author": "The PHP Group",
+    "summary": "PHP 8.3.37, 8.2.36, 8.4.28 and 8.5.13 are security releases. In 8.3.37 the fixes include two critical flaws that can lead to remote code execution: a session serializer mismatch through session upload progress (CVE-2026-115560) and a timezone cache use-after-free (CVE-2026-129496), whose GitHub advisory is marked as a report submitted with AI assistance. The release also fixes request smuggling in PHP-FPM through an unread request body (CVE-2026-129289), an FPM status page cross-site scripting flaw and a second session file flaw that can lead to code execution. The session serializer issue depends on configuration: upload progress enabled and two readers of the same session store with different serializers.",
+    "tags": [
+      "security-advisory",
+      "release"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-pull-request-target-deadline",
+    "source": "other",
+    "source_kind": "agent_report",
+    "captured_at": "2026-11-21T06:00:00+00:00",
+    "published_at": "2026-11-21T06:00:00+00:00",
+    "title": "Scheduled agent report: GitHub Actions blocks pull_request_target in public repositories from 2 December",
+    "url": "https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/",
+    "author": "platform-deadlines (scheduled agent report)",
+    "summary": "Finding from the weekly platform deadlines report, written by a scheduled web agent that checks the changelogs of the services the projects use. GitHub's changelog says that from 2 December 2026, GitHub Actions blocks pull_request_target events by default in all public repositories unless an Actions event policy explicitly allows them; private and internal repositories are not affected. The trigger runs in the base repository's context with its secrets, so a workflow that runs code from a fork can leak them. Two brownouts already ran, on 9 and 16 November from 16:00 to 18:00 UTC, and blocked runs failed with an error annotation. GitHub's advice: check Insights for runs the rule would block, move workflows to a safer event such as pull_request where possible, and only allow the trigger, scoped to specific workflow files, after confirming the workflow never runs untrusted pull request code with secrets or a privileged token.",
+    "tags": [
+      "agent-report",
+      "breaking-change"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-pull-request-target-brownout",
+    "source": "rss",
+    "source_kind": "rss",
+    "captured_at": "2026-11-16T20:00:00+00:00",
+    "published_at": "2026-11-16T19:00:00+00:00",
+    "title": "pull_request_target runs fail with \"Startup failure\": GitHub's 16 November brownout and the 2 December block",
+    "url": "https://cybernative.ai/guides/github-pull-request-target-blocked/",
+    "author": "CyberNative",
+    "summary": "A guide written after GitHub's second brownout. From 2 December 2026, GitHub Actions blocks pull_request_target runs in public repositories unless an Actions event policy allows the event; the brownouts on 9 and 16 November switched the block on from 16:00 to 18:00 UTC. A blocked run shows Startup failure with no jobs and no log, and gh run view blames the workflow file. It gives a gh command to list blocked runs and a ripgrep command to find workflows with the trigger, then the three ways out from GitHub's docs: switch to pull_request when the workflow needs no secrets or write token (comment bots lose write access on fork pull requests), allow the event in a policy scoped to specific workflow files, or drop the trigger. Before allowing it, check the workflow never checks out or runs fork code with secrets or a write token. It also notes that actions/checkout v7 refuses common ways of checking out fork code in these workflows.",
+    "tags": [
+      "guide",
+      "breaking-change"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-claude-code-verification",
+    "source": "hackernews",
+    "source_kind": "hackernews",
+    "captured_at": "2026-11-17T12:00:00+00:00",
+    "published_at": "2026-11-16T00:00:00+00:00",
+    "title": "How the Claude Code team thinks about verification",
+    "url": "https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/",
+    "author": "Addy Osmani",
+    "summary": "On Hacker News. Addy Osmani describes how the Claude Code team, where Claude writes and reviews about 90% of the code, lets agents verify their own work. The three test types worth investing in are end-to-end, property and differential tests. Practices: a skill named verify in .claude/skills that boots and drives the app before every commit; a human is pulled in when checks still fail after three rounds; a 39-item reliability checklist whose items trigger on what the diff touches; review rules in REVIEW.md read from the base branch, so a change cannot edit the checks that judge it; a commit gate with off, observe and enforce modes that blocks commits from sessions that ran neither /code-review nor /verify; and missed bugs turned into review rules. Flaky tests are never retried until green: the agent finds the root cause or deletes the test and writes down why.",
+    "tags": [
+      "discussion",
+      "coding-agents"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-llm-reverse-engineering",
+    "source": "hackernews",
+    "source_kind": "hackernews",
+    "captured_at": "2026-11-19T07:30:00+00:00",
+    "published_at": "2026-11-18T00:00:00+00:00",
+    "title": "LLM assisted reverse engineering",
+    "url": "https://www.slowchronicle.com/posts/llm-assisted-reverse-engineering",
+    "author": "ioma8",
+    "summary": "On Hacker News. A hardware and software hacker with two decades of experience describes his agent setup for reverse engineering: Ghidra with an MCP bridge, radare2, and agent skills for his tooling. The agent writes every finding to markdown files so it keeps track after compaction. When it gets stuck, his hypothesis-debugging skill (github.com/ioma8/hypothesis-debugging) forces a loop: one testable hypothesis in a HYPOTHESES.csv file, one experiment that proves or disproves it, the result written down, repeat. He also uses Matt Pocock's grill-me skill, and implements his hacks in Rust because its strict compiler gives the agent fast feedback.",
+    "tags": [
+      "discussion",
+      "reverse-engineering"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-stitch-fuzzing",
+    "source": "x-list:demo-vulnresearch",
+    "source_kind": "x_list",
+    "captured_at": "2026-11-20T14:00:00+00:00",
+    "published_at": "2026-11-20T13:26:00+00:00",
+    "title": "STITCH: LLM-built fuzzing of C libraries that stitches API call sequences on the fly (CCS 2026)",
+    "url": "https://x.com/hgarrereyn/status/2123769832562950573",
+    "author": "@hgarrereyn",
+    "summary": "Harrison Green (CMU) introduces STITCH from his CCS 2026 paper with Fraser Brown and Claire Le Goues. A fuzz harness for a C library usually tests one fixed sequence of API calls; STITCH lets the fuzzer build the sequence while it runs. Later posts in the thread say LLMs automate the rest from just a git repo: a build Dockerfile, an instrumented build, the code blocks it stitches, the fuzzing run, deduplication and triage into reproducible Docker bug reports. STITCH fuzzed more than 1,000 C and C++ libraries autonomously with over 100 bugs patched so far, and he reviewed every report before sending it upstream. It is open source and built on LibAFL: github.com/hgarrereyn/STITCH.",
+    "tags": [
+      "x-list",
+      "fuzzing"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-agent-framework-pypi",
+    "source": "rss",
+    "source_kind": "rss",
+    "captured_at": "2026-11-18T10:00:00+00:00",
+    "published_at": "2026-11-18T00:00:00+00:00",
+    "title": "We caught the agent-framework PyPI compromise six minutes after it published",
+    "url": "https://www.elastic.co/security-labs/threat-command/we-caught-the-agent-framework-pypi-compromise-six-minutes-after-it-published",
+    "author": "Elastic Security Labs",
+    "summary": "Malicious versions 1.26.1 and 1.26.2 of Microsoft's agent-framework package went up on PyPI on 17 November; Elastic's supply-chain monitor flagged the first six minutes after it published and PyPI removed both within the hour. Each shipped a .pth startup hook, so the credential stealer ran every time Python started, with no import needed. It read secrets from the environment of up to 300 processes and from cloud, CLI, pip, npm, Docker and git credential files, requested Azure DevOps and (in 1.26.2) GitHub Actions OIDC tokens plus managed-identity tokens, and posted everything to webhook.site. The post gives hunting queries for the .pth and module file names and for DNS lookups of webhook.site, lists the Elastic rules that cover it, and says to pin 1.26.0 and treat every secret on an affected host as stolen.",
+    "tags": [
+      "threat-research",
+      "detection"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-pysigma-matching",
+    "source": "github",
+    "source_kind": "github",
+    "captured_at": "2026-11-10T08:00:00+00:00",
+    "published_at": "2026-11-09T23:17:53+00:00",
+    "title": "SigmaHQ/pySigma v2.1.0",
+    "url": "https://github.com/SigmaHQ/pySigma/releases/tag/v2.1.0",
+    "author": "thomaspatzke",
+    "summary": "pySigma 2.1.0, the Python library for parsing and converting Sigma detection rules, adds sigma.matching: it evaluates log events against Sigma rules, and correlation rules over sliding time windows, at runtime in plain Python with no new dependencies. A SigmaMatcher takes a rule collection and returns matches for each Event (timestamp, log source, fields). The release also fixes filter condition rewriting for identifiers that do not start with a letter.",
+    "tags": [
+      "release",
+      "detection"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-poteto-no-comments",
+    "source": "x-list:demo-builders",
+    "source_kind": "x_list",
+    "captured_at": "2026-11-20T22:10:00+00:00",
+    "published_at": "2026-11-20T21:58:26+00:00",
+    "title": "Lauren Tan: try /no-comments from pstack, or have your agent turn it into a lint rule",
+    "url": "https://x.com/poteto/status/2123898792487576021",
+    "author": "@poteto",
+    "summary": "Lauren Tan quotes Matt Pocock's comment-audit prompt and points to the no-comments skill in pstack, her skill pack (github.com/cursor/plugins/blob/main/pstack/skills/no-comments/SKILL.md), or suggests asking your agent to turn it into a lint rule. The skill sends a subagent over the current diff to flag comments, deletes the ones that hide a workaround and fixes the root cause, and offers to encode real constraints as a type, test or lint check instead of prose.",
+    "tags": [
+      "x-list",
+      "agent-skills"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-pocock-nuance",
+    "source": "x-list:demo-builders",
+    "source_kind": "x_list",
+    "captured_at": "2026-11-16T14:00:00+00:00",
+    "published_at": "2026-11-16T13:11:15+00:00",
+    "title": "Matt Pocock on Lauren Tan's AI Engineer talk: \"nuance tends to lead to slop\"",
+    "url": "https://x.com/mattpocockuk/status/2122316570852487441",
+    "author": "@mattpocockuk",
+    "summary": "Matt Pocock calls Lauren Tan's AI Engineer Code talk excellent and picks one line as genuinely original: \"nuance tends to lead to slop\". His reading: to raise quality, design APIs and automated checks that take the nuance out of agents' decisions, such as banning useEffect, banning 99% of explanatory comments because they lead to workarounds, and building APIs that hide complexity from agents.",
+    "tags": [
+      "x-list"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-willison-external-sandbox",
+    "source": "x-list:demo-builders",
+    "source_kind": "x_list",
+    "captured_at": "2026-11-17T02:00:00+00:00",
+    "published_at": "2026-11-17T01:21:22+00:00",
+    "title": "Simon Willison: the external sandbox pattern for coding agents",
+    "url": "https://x.com/simonw/status/2122500307557265651",
+    "author": "@simonw",
+    "summary": "Simon Willison links his post on external sandboxes (blog.primeradiant.com/external-sandboxes-for-coding-agents): the agent runs on your Mac while the commands it executes run in a Linux sandbox that sees only the folders you mount, with no network unless a proxy allowlist permits it. Three prototype sandboxes (v86 in WebAssembly, Apple Containers, QEMU through Quicksand) share one protocol and work with Claude Code, Codex and Pi; the proxy can inject API keys so the agent never sees them. Claude Code only sends its Bash commands to the sandbox; its read and edit tools still run on the host.",
+    "tags": [
+      "x-list"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-ball-skill-pyramids",
+    "source": "x-list:demo-builders",
+    "source_kind": "x_list",
+    "captured_at": "2026-11-18T06:00:00+00:00",
+    "published_at": "2026-11-18T05:20:40+00:00",
+    "title": "Thorsten Ball: hand-invoked pyramids of skills look like an anti-pattern",
+    "url": "https://x.com/thorstenball/status/2122922917478715556",
+    "author": "@thorstenball",
+    "summary": "Thorsten Ball reports agreement at the previous day's Amp meetup that elaborate pyramids of skills, invoked deterministically by hand by a human, seem to be an anti-pattern. In the post he quotes, he argues a skill should be discoverable without a slash command, and that a highly specific, deterministically invoked step raises the question of why a model is used as the workflow executor.",
+    "tags": [
+      "x-list"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-project-zero-disclosure",
+    "source": "rss",
+    "source_kind": "rss",
+    "captured_at": "2026-11-14T08:00:00+00:00",
+    "published_at": "2026-11-13T00:00:00+00:00",
+    "title": "Project Zero: Policy and Disclosure, 2026 Edition",
+    "url": "https://projectzero.google/2026/11/disclosure-policy.html",
+    "author": "Natalie Silvanovich",
+    "summary": "Project Zero replaces its \"90 + 30\" disclosure policy with \"Full X\": details go public X days after the report, fixed or not. It is Full 90 from 13 November 2026, Full 60 from 2 February 2027 and Full 30 from 3 January 2028. The grace period and the variant policy are gone; the only exceptions are bugs exploited in the wild, bugs already public, and vendor requests. The reasons given: LLMs speed up both finding bugs and exploiting them from patches, so patch soak time no longer protects users, and Project Zero now finds several vulnerabilities a week in targets where it once found a few a year.",
+    "tags": [
+      "policy"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-noise-brazil-tax",
+    "source": "hackernews",
+    "source_kind": "hackernews",
+    "captured_at": "2026-11-17T16:00:00+00:00",
+    "published_at": "2026-11-16T15:40:00+00:00",
+    "title": "Brazil's tax authority open-sources its tax calculator on GitHub under MIT",
+    "url": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/novembro/receita-federal-publica-primeiro-codigo-fonte-aberto-no-github-e-amplia-transparencia-da-reforma-tributaria",
+    "author": "Receita Federal",
+    "summary": "On Hacker News. Brazil's federal revenue service publishes the source of its tax calculator for the new consumption taxes on GitHub under the MIT license, its first public software project, so businesses can use the same calculation rules as the tax authority.",
+    "tags": [
+      "discussion"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-noise-kpmg-audit",
+    "source": "hackernews",
+    "source_kind": "hackernews",
+    "captured_at": "2026-11-18T16:30:00+00:00",
+    "published_at": "2026-11-18T11:21:28+00:00",
+    "title": "AI agents ask better questions than KPMG accountants in audit trial",
+    "url": "https://europeanbusinessmagazine.com/ai-agents-better-questions-kpmg/",
+    "author": "European Business Magazine",
+    "summary": "On Hacker News. KPMG UK ran more than 100 AI agents alongside a human team on the accounts of an unnamed FTSE 250 company; its head of audit says the agents sometimes went deeper and asked questions the auditors had not. The results were not used to sign off the accounts.",
+    "tags": [
+      "discussion",
+      "business"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-lauren-tan-aie-talk",
+    "source": "other",
+    "source_kind": "youtube_save",
+    "captured_at": "2026-11-19T20:00:00+00:00",
+    "published_at": "2026-11-14T18:30:09+00:00",
+    "title": "All Code Is Slop (Except Mine) — Lauren Tan, SpaceXSI",
+    "url": "https://www.youtube.com/watch?v=O_zcc6Xl12g",
+    "author": "Lauren Tan (AI Engineer)",
+    "summary": "Saved to a YouTube playlist. In her AI Engineer Code Summit talk, Lauren Tan shipped about 3,000 pull requests to production in one month, many while asleep, and explains what made that safe. Her inverse trust pyramid puts most effort into the codebase (APIs that remove a bad choice) and static analysis (lint rules, types, tests), then runtime and formal verification, with prose rules and skills small and human review smallest. Agents copy whatever the repo shows them, so a workaround left in place becomes the pattern; her team bans about 99% of comments and puts guidance in lint diagnostics instead. Her order for teams: when an agent repeats a mistake, add a lint rule, clean up the old examples, then give the agent a way to verify behaviour, such as a feature map and a CLI that drives the running app. Across the team's 11,000 production pull requests in a month, about 0.5% were reverted.",
+    "tags": [
+      "youtube"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-pocock-skills-walkthrough",
+    "source": "other",
+    "source_kind": "youtube_save",
+    "captured_at": "2026-11-20T19:00:00+00:00",
+    "published_at": "2026-11-18T17:01:17+00:00",
+    "title": "Watch me ship a 21,000-line feature with mattpocock/skills",
+    "url": "https://www.youtube.com/watch?v=jVBlkOF8sHk",
+    "author": "Matt Pocock",
+    "summary": "Saved to a YouTube playlist. Matt Pocock builds one real feature end to end in 70 minutes with his open source skills repo (github.com/mattpocock/skills): a grilling session with /grill-with-docs that fixes a glossary and ADRs, prototype variants, a spec and tickets, unattended implementation, the result split into stacked pull requests, his human review of the stack, then a /retro on the session and an audit that bans code comments. His X post about the video calls it the most-starred skills repo in the world.",
+    "tags": [
+      "youtube"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-pocock-comment-audit",
+    "source": "x-bookmark",
+    "source_kind": "x_bookmark",
+    "captured_at": "2026-11-20T16:00:00+00:00",
+    "published_at": "2026-11-20T15:19:28+00:00",
+    "title": "Matt Pocock's prompt of the day: audit every code comment, then ban them with a lint rule",
+    "url": "https://x.com/mattpocockuk/status/2123798388227403983",
+    "author": "@mattpocockuk",
+    "summary": "A prompt for a coding agent: classify every comment in a codebase as a tautology, an excuse that lets a hacky implementation through, stale, or a decision record. Delete tautologies and stale comments, delete excuses and file an issue for each hack, and move decision records into ADRs. Then add a lint rule that bans comments with a ratchet so existing ones can go over time, create a /delete-comment skill to repeat the process, and estimate the lines removed. He ends: \"comments considered harmful\".",
+    "tags": [
+      "bookmark"
+    ],
+    "status": "raw"
+  },
+  {
+    "id": "demo-poteto-quick-fixes",
+    "source": "x-bookmark",
+    "source_kind": "x_bookmark",
+    "captured_at": "2026-11-14T19:00:00+00:00",
+    "published_at": "2026-11-14T16:49:12+00:00",
+    "title": "Lauren Tan: quick fixes considered harmful",
+    "url": "https://x.com/poteto/status/2121646643124809848",
+    "author": "@poteto",
+    "summary": "Lauren Tan warns that asking an agent for the smallest or quickest possible change can make it write worse code: the band-aid gets copied by the next agent until the pattern is everywhere. People wrote band-aids by hand because they rarely had time for the right fix; agents change that, so sometimes you want the root cause fixed even when the change is more invasive.",
+    "tags": [
+      "bookmark"
+    ],
+    "status": "raw"
+  }
+]

@@ -1,0 +1,13 @@
+[Unit]
+Description=Wireline - collect: source lanes and X lanes -> store -> scorer -> delivery
+OnFailure=wireline-alert@%n.service
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/wireline
+# 12-hour window, matching the twice-daily timer. The script loads .env itself.
+ExecStart=/usr/bin/python3 %h/wireline/scripts/collect.py --hours 12
+# Condense and scoring writes are incremental, so a timeout keeps the work already done.
+# CONDENSE_MAX_PER_RUN and the concurrency knobs in .env bound a typical run.
+TimeoutStartSec=1500

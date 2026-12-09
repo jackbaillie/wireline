@@ -1,0 +1,15 @@
+<nav class="filter-tabs" aria-label="Inbox sections">
+  <a href="{{ url_for('inbox.inbox_page') }}"
+     {% if inbox_section == 'current' %}aria-current="page"{% endif %}>
+    Active <span class="count" data-inbox-count="decision_all">{{ counts.get('all', 0) }}</span>
+  </a>
+  <a href="{{ url_for('inbox.inbox_worth_knowing') }}"
+     {% if inbox_section == 'worth_knowing' %}aria-current="page"{% endif %}
+     title="What the latest triage runs found worth knowing — nothing to decide">
+    Worth knowing
+  </a>
+  <a href="{{ url_for('inbox.inbox_page', scope='archive') }}"
+     {% if inbox_section == 'archive' %}aria-current="page"{% endif %}>
+    Archive <span class="count" data-inbox-count="archive">{{ counts.get('archive', 0) }}</span>
+  </a>
+</nav>

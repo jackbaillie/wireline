@@ -1,0 +1,11 @@
+[Unit]
+Description=Wireline - agent reports: pull the results repo and ingest scheduled web-agent findings
+OnFailure=wireline-alert@%n.service
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/wireline
+# Exits 0 without doing anything when GROK_RESULTS_REPO is unset. The script loads settings itself.
+ExecStart=/usr/bin/python3 %h/wireline/scripts/agent_reports.py
+TimeoutStartSec=300

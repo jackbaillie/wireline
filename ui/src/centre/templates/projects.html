@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Projects · Wireline{% endblock %}
+
+{% block content %}
+{% from "_alerts.html" import alerts_section with context %}
+{% set empty %}No urgent alerts in the last {{ alerts.days }} days. Anything matching what you said should interrupt you is sent straight to Telegram and listed here.{% endset %}
+
+<header class="page-head">
+  <h1>Projects</h1>
+  <p class="page-sum">{{ projects | length }} project{{ '' if projects | length == 1 else 's' }}
+    · {{ open_total }} open proposal{{ '' if open_total == 1 else 's' }}
+    · {{ alerts.total }} alert{{ '' if alerts.total == 1 else 's' }} sent in the last {{ alerts.days }} days</p>
+</header>
+
+{% macro proposal_count(p) %}{% if p.proposals %}{{ p.proposals.open_total }}{% else %}—{% endif %}{% endmacro %}
+{% macro proposal_item(e, done=false) %}
+<li class="proposal" {% if e.result_id or e.key %}id="p-{{ e.result_id or e.key }}"{% endif %}>
+  <strong class="proposal-title">{{ e.title }}</strong>
+  {% if e.body %}<div class="reader-body proposal-body">{{ e.body | md_view }}</div>{% endif %}
+  {% if e.source or e.evidence or e.filed_at %}
+  <p class="proposal-meta">
+    {% if e.source %}<span>From {{ e.source }}</span>{% endif %}
+    {% for url in e.evidence %}<a href="{{ url | safe_url }}" target="_blank" rel="noopener">Evidence{% if e.evidence | length > 1 %} {{ loop.index }}{% endif %} ↗</a>{% endfor %}
+    {% if e.filed_at %}<span>Filed <time datetime="{{ e.filed_at }}" title="{{ e.filed_at }}">{{ e.filed_at | ago }}</time></span>{% endif %}
+  </p>
+  {% endif %}
+</li>
+{% endmacro %}
+
+{% for error in overview_errors %}<p class="note-warn">{{ error }}</p>{% endfor %}
+{% if not projects %}
+<div class="empty">
+  <p><strong>No projects yet.</strong> Run <span class="mono">python3 wireline.py setup</span> to find
+    your projects and index them into <span class="mono">configs/projects.json</span>.</p>
+</div>
+{% else %}
+<div class="library-workspace split project-workspace {{ 'is-detail' if view == 'detail' }}" id="proposals">
+  <section class="library-list" aria-label="Projects">
+    {% for p in projects %}
+    <a class="library-row is-project" href="{{ url_for('projects.projects_page', sel=p.name, view='detail') }}"
+       {% if selected and selected.name == p.name %}aria-current="true"{% endif %}>
+      <span class="library-row-main">
+        <strong>{{ p.name }}{% if p.status != 'active' %} <span class="row-flag">{{ 'paused' if p.status == 'dormant' else 'not receiving notes' }}</span>{% endif %}</strong>
+        {% if p.description or p.routing_description %}<small>{{ p.description or p.routing_description }}</small>{% endif %}
+      </span>
+      <span class="row-count" title="open proposals">
+        {% if p.proposals and p.proposals.high_total %}<span class="importance importance-high">{{ p.proposals.high_total }} high</span>{% endif %}
+        <span class="row-count-n">{{ proposal_count(p) }} open</span>
+      </span>
+    </a>
+    {% endfor %}
+  </section>
+
+  <article class="library-detail" aria-label="Selected project">
+    {% if selected %}
+    {% set s = selected %}
+    <a class="library-back" href="{{ url_for('projects.projects_page') }}">← All projects</a>
+    <h2 class="library-detail-title">{{ s.name }}</h2>
+    <p class="detail-facts">
+      <span>{{ {'active': 'Receives notes', 'dormant': 'Paused'}.get(s.status, 'Not receiving notes') }}</span>
+      {% if s.activity and s.activity.last_commit %}<span>{{ s.activity.commits_30d or 0 }} commits in 30 days, last <time title="{{ s.activity.last_commit }}">{{ s.activity.last_commit | ago }}</time></span>{% endif %}
+      {% if s.github %}<a href="https://github.com/{{ s.github }}" target="_blank" rel="noopener">{{ s.github }} ↗</a>{% endif %}
+    </p>
+    {% if s.description %}<p class="project-lede">{{ s.description }}</p>{% endif %}
+
+    <section class="project-list" aria-label="Proposals">
+      {% set pr = s.proposals %}
+      {% if s.proposal_error %}
+      <p class="note-warn">Could not read this project's proposals: {{ s.proposal_error }}</p>
+      {% elif not pr %}
+      <p class="muted">Paused projects get no new proposals.</p>
+      {% elif pr.available %}
+      <h3 class="project-list-head">Open proposals <span class="count">{{ pr.open_total }}</span></h3>
+      {% if not pr.exists %}<p class="muted">No proposals yet. Wireline creates <span class="mono">docs/WIRELINE.md</span> in this repo with the first one.</p>
+      {% elif not pr.sections %}<p class="muted">Nothing open. Everything filed here is done.</p>{% endif %}
+      {% for section in pr.sections %}
+      <h4 class="project-level importance-{{ section.key }}">{{ section.label }} <span class="count">{{ section.count }}</span></h4>
+      <ul class="proposal-list">
+        {% for e in section.entries %}{{ proposal_item(e) }}{% endfor %}
+      </ul>
+      {% endfor %}
+      {% if pr.done %}
+      <details class="route-parked proposal-done">
+        <summary>Done · {{ pr.done_total }}</summary>
+        <ul class="proposal-list">
+          {% for e in pr.done %}{{ proposal_item(e, done=true) }}{% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+      <p class="list-where" title="{{ pr.path }}">Agents and you read the same list in <span class="mono">docs/WIRELINE.md</span>.</p>
+      {% else %}
+      <h3 class="project-list-head">Filed proposals <span class="count">{{ pr.filed | length }}</span></h3>
+      <p class="muted">This project's checkout isn't on this machine, so here is what Wireline recorded sending to it.</p>
+      <ul class="proposal-list">
+        {% for f in pr.filed %}
+        <li class="proposal"><strong class="proposal-title">{{ f.title }}</strong>
+          {% if f.decision_question %}<p class="proposal-body">{{ f.decision_question }}</p>{% endif %}
+          <p class="proposal-meta"><span class="importance importance-{{ f.importance }}">{{ f.importance | capitalize }}</span><span>Filed <time title="{{ f.filed_at }}">{{ f.filed_at | ago }}</time></span></p></li>
+        {% else %}
+        <li class="muted">Nothing filed yet.</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+
+    {% if s.routing_description %}<section class="research-copy"><h3>Gets notes about</h3><p>{{ s.routing_description }}</p></section>{% endif %}
+    {% for label, values in [('Stack', s.stack), ('Dependencies', s.dependencies), ('External APIs', s.external_apis), ('News to watch for', s.news_triggers)] if values %}
+    <section class="research-copy"><h3>{{ label }}</h3><div class="ref-tags">{% for v in values %}<span class="tag">{{ v }}</span>{% endfor %}</div></section>
+    {% endfor %}
+    {% endif %}
+  </article>
+</div>
+{% endif %}
+
+{{ alerts_section(alerts, empty) }}
+
+{# ---- Active: the routing map resolved to machines — the only projects notes route or send to ---- #}
+{% macro route_last(p) %}{% if p.last %}<time title="{{ p.last }}">{{ p.last | ago }}</time>{% else %}<span class="muted">never</span>{% endif %}{% endmacro %}
+<section class="section" id="routing" aria-labelledby="h-routing">
+  <div class="section-head">
+    <h2 id="h-routing">Where notes go</h2>
+    {% if count_line %}<span class="section-note">{{ count_line }}</span>{% endif %}
+  </div>
+  <p class="section-lede">Wireline only sends notes and proposals to these projects. To add, remove
+    or reword one, edit <span class="mono" title="{{ routing.path }}">{{ routing.file }}</span>.</p>
+  {% for error in routing.errors %}<p class="note-warn route-error">{{ error }}</p>{% endfor %}
+  <table class="data">
+    <thead><tr>
+      <th scope="col">Project</th>
+      <th scope="col">Machine</th>
+      <th scope="col">Gets notes about</th>
+      <th scope="col" class="num">Sent, {{ routing.window_days }} days</th>
+      <th scope="col">Last sent</th>
+    </tr></thead>
+    <tbody>
+      {% for p in routing.active %}
+      <tr>
+        <td data-th="Project"><strong>{{ p.name }}</strong></td>
+        <td data-th="Machine">{% if not p.host %}<span class="badge badge-warn" title="No reachable machine has this project's checkout, so nothing can be sent to it.">unreachable</span>{% elif p.remote %}<span>{{ p.host }}</span>{% else %}<span>this machine</span>{% endif %}</td>
+        <td data-th="Gets notes about" class="route-purpose"><span class="route-desc">{{ p.description }}</span></td>
+        <td data-th="Sent, {{ routing.window_days }} days" class="num">{{ p.recent }}</td>
+        <td data-th="Last sent">{{ route_last(p) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No project receives notes yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="section-foot">Sent counts notes you sent to a project from the Inbox.</p>
+
+  {% if routing.dormant %}
+  <details class="route-parked">
+    <summary>Paused projects · {{ routing.dormant | length }}</summary>
+    <p class="muted">Paused in {{ routing.file }} (under <span class="mono">_dormant</span>). They get no new notes; counts are from before they were paused.</p>
+    <table class="data">
+      <thead><tr>
+        <th scope="col">Project</th>
+        <th scope="col">Got notes about</th>
+        <th scope="col" class="num">Sent, {{ routing.window_days }} days</th>
+        <th scope="col">Last sent</th>
+      </tr></thead>
+      <tbody>
+        {% for p in routing.dormant %}
+        <tr>
+          <td data-th="Project"><strong>{{ p.name }}</strong></td>
+          <td data-th="Got notes about" class="route-purpose"><span class="route-desc">{{ p.description }}</span></td>
+          <td data-th="Sent, {{ routing.window_days }} days" class="num">{{ p.recent }}</td>
+          <td data-th="Last sent">{{ route_last(p) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</section>
+
+{% endblock %}

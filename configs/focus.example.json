@@ -1,0 +1,98 @@
+{
+  "_comment": "Focus areas: standing questions you are trying to answer. Copy to configs/focus.json (gitignored) and replace these examples with your own. They suit a builder who works with coding agents; drop any area you do not care about (the security one is optional). The brief engine assigns `focus_areas` per analysed source from these keys; `match` is the deterministic fallback for historical items, saves and decisions. Keys are stable identifiers; edit titles and questions freely.",
+  "areas": [
+    {
+      "key": "agentic-coding",
+      "title": "Agentic coding setups",
+      "summary": "Editors, models, harnesses and workflows for running coding agents well.",
+      "questions": [
+        "Which agent, editor and model combinations measurably improve coding quality, throughput or cost?",
+        "Which orchestration patterns keep several agents reliable on real repositories?"
+      ],
+      "match": {
+        "topic_tags": ["ai", "software"],
+        "save_tags": ["ai", "software"],
+        "domains": ["ai"],
+        "title_terms": ["agent", "agents", "agentic", "coding assistant", "mcp", "harness", "prompt", "context window"]
+      }
+    },
+    {
+      "key": "agent-evals",
+      "title": "Evaluating models and agents",
+      "label": "Evals",
+      "summary": "Benchmarks, eval harnesses and measured comparisons for choosing models and agent setups.",
+      "questions": [
+        "Which evals predict how a model or agent performs on my own tasks?",
+        "Which published comparisons hold up when rerun on real repositories?"
+      ],
+      "match": {
+        "topic_tags": ["ai"],
+        "save_tags": ["ai"],
+        "domains": ["ai"],
+        "title_terms": ["eval", "evals", "evaluation", "benchmark", "leaderboard", "regression test"]
+      }
+    },
+    {
+      "key": "observability",
+      "title": "Observability",
+      "summary": "Tracing, metrics and logging tools and practices for production systems.",
+      "questions": [
+        "Which tracing, metrics and logging tools shorten incident diagnosis, with evidence?",
+        "Which instrumentation changes are worth their cost on small production services?"
+      ],
+      "match": {
+        "topic_tags": ["observability"],
+        "save_tags": ["dev-tools"],
+        "domains": [],
+        "title_terms": ["observability", "opentelemetry", "tracing", "metrics", "logging"]
+      }
+    },
+    {
+      "key": "stack-security",
+      "title": "Security of what I ship (optional)",
+      "label": "Stack risk",
+      "summary": "Supply-chain, dependency and agent-permission risks in the stack I build on.",
+      "questions": [
+        "Which advisories or supply-chain incidents affect packages, images or services I run?",
+        "Which practices measurably reduce risk from agents that can run code and install packages?"
+      ],
+      "match": {
+        "topic_tags": ["security"],
+        "save_tags": ["security"],
+        "domains": ["security"],
+        "title_terms": ["supply chain", "dependency", "dependencies", "package", "advisory", "sandbox", "permissions", "secrets"]
+      }
+    },
+    {
+      "key": "seo",
+      "title": "SEO and AI search",
+      "label": "SEO",
+      "summary": "Methods and measured results for search acquisition, including citations by AI assistants.",
+      "questions": [
+        "Which SEO methods bring measurable traffic to small products?",
+        "How do AI assistants choose which sites to cite, and what changes that?"
+      ],
+      "match": {
+        "topic_tags": [],
+        "save_tags": [],
+        "domains": [],
+        "title_terms": ["seo", "backlinks", "keyword research", "search console", "ai search"]
+      }
+    },
+    {
+      "key": "saas-discovery",
+      "title": "SaaS idea discovery",
+      "summary": "Recurring problems with evidence of demand and willingness to pay.",
+      "questions": [
+        "Which recurring problems show evidence of demand and willingness to pay?",
+        "Which small products reached revenue, and how did they find users?"
+      ],
+      "match": {
+        "topic_tags": ["business"],
+        "save_tags": ["saas-ideas"],
+        "domains": ["business"],
+        "title_terms": ["saas", "customers", "pricing", "revenue", "mrr", "churn", "pain point"]
+      }
+    }
+  ]
+}

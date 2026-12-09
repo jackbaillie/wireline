@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Daily Brief · Wireline{% endblock %}
+{% block content %}
+
+<header class="page-head">
+  <h1>Daily Brief</h1>
+  {% if archive %}
+  <div class="head-tools">
+    {% if prev_id %}<a class="btn" href="{{ url_for('today.today_page', id=prev_id) }}" aria-label="older brief">←</a>{% endif %}
+    <form method="get" action="{{ url_for('today.today_page') }}">
+      <select name="id" aria-label="Earlier briefs" data-autosubmit>
+        {% for n in archive %}
+        <option value="{{ n.id }}" {{ 'selected' if current and n.id == current.id }}>{{ n.title }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button class="btn" type="submit">Go</button></noscript>
+    </form>
+    {% if next_id %}<a class="btn" href="{{ url_for('today.today_page', id=next_id) }}" aria-label="newer brief">→</a>{% endif %}
+  </div>
+  {% endif %}
+</header>
+
+{% if not current %}
+<div class="empty">
+  <p><strong>No brief yet.</strong> The first one is written after the next Inbox run.</p>
+</div>
+{% else %}
+
+<article class="brief">
+  <div class="brief-byline">
+    <h2>{{ current.title }}</h2>
+    <span class="reader-meta" title="{{ current.created_at }}">{{ current.created_at | ago }}</span>
+  </div>
+
+  {% if brief.structured %}
+    {% if brief.preamble %}
+    <div class="reader-body brief-preamble">{{ brief.preamble | md_view }}</div>
+    {% endif %}
+
+    {% if brief.tldr %}
+    <section class="brief-hero" aria-label="{{ brief.hero_title }} — the day at a glance">
+      <h3 class="brief-hero-title">{{ brief.hero_title }}</h3>
+      <div class="reader-body brief-hero-body">{{ brief.tldr | md_view }}</div>
+    </section>
+    {% endif %}
+
+    {% if brief.sections %}
+    <div class="brief-grid">
+      {% for sec in brief.sections %}
+      <section class="brief-card">
+        <h3 class="brief-card-title">{{ sec.title }}</h3>
+        {% if sec.body %}<div class="reader-body brief-card-body">{{ sec.body | md_view }}</div>{% endif %}
+      </section>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% else %}
+    {# odd brief with no ## structure — render the whole body as one column, never crash #}
+    <div class="reader-body brief-raw">{{ current.body_md | md_view }}</div>
+  {% endif %}
+</article>
+
+{% if items %}
+<section class="panel behind-panel">
+  <h2>Written from {{ items | length }} item{{ '' if items | length == 1 else 's' }} <span class="facet-note">with their relevance scores</span></h2>
+  <div class="behind-list">
+    {% for it in items %}
+    <details class="behind-item">
+      <summary>
+        <span class="badge badge-rel">{{ '%.0f' | format(it.rel) }}</span>
+        <span class="behind-title">{{ it.title }}</span>
+        <span class="behind-kind">{{ it.kind | source_label }}</span>
+      </summary>
+      <div class="behind-body">
+        {% if it.condensed %}<p>{{ it.condensed }}</p>{% endif %}
+        {% if it.url %}<a href="{{ it.url | safe_url }}" target="_blank" rel="noopener">source ↗</a>{% endif %}
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% endif %}
+{% endblock %}

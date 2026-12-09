@@ -1,0 +1,17 @@
+[Unit]
+Description=Wireline UI - review web app
+OnFailure=wireline-alert@%n.service
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/wireline/ui
+# Waitress server plus the ops snapshot poller. The UI reads the checkout's .env, then ui/.env.
+# For loopback-only access, leave CENTRE_BIND_EXTRA unset. The UI has no authentication: an
+# extra address is open to anyone who can reach it.
+ExecStart=%h/wireline/ui/.venv/bin/python -m centre.serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

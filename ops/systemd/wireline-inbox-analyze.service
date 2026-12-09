@@ -1,0 +1,13 @@
+[Unit]
+Description=Wireline - Inbox analysis: selection, source briefs and the newsletter via the LLM backend
+OnFailure=wireline-alert@%n.service
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/wireline
+# Off with BRIEFS_ENABLED=0; skips when no model is configured. Model calls go through LLM_BACKEND
+# (an API endpoint or a local agent CLI, which must then be on PATH). Briefs are slow, hence the
+# long timeout and a unit separate from the collector. The script loads .env itself.
+ExecStart=/usr/bin/python3 %h/wireline/scripts/inbox_analyze.py
+TimeoutStartSec=3600

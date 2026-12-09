@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% set page_name = 'Research' if active.is_research else ('Saves' if active.is_saved else 'Everything') %}
+{% block title %}{{ page_name }} · Library · Wireline{% endblock %}
+{% block content %}
+{% macro lib_hidden(e) %}
+  <input type="hidden" name="subject_kind" value="{{ e.subject_kind }}">
+  <input type="hidden" name="subject_id" value="{{ e.subject_id }}">
+  <input type="hidden" name="kind" value="{{ active.kind }}">
+  {% for t in active.tags %}<input type="hidden" name="tag" value="{{ t }}">{% endfor %}
+  <input type="hidden" name="source" value="{{ active.source }}">
+  <input type="hidden" name="q" value="{{ active.q }}">
+  <input type="hidden" name="age" value="{{ active.age }}">
+  <input type="hidden" name="sort" value="{{ active.sort }}">
+  <input type="hidden" name="collection" value="{{ active.collection }}">
+  <input type="hidden" name="research_destination" value="{{ active.destination }}">
+  <input type="hidden" name="research_type" value="{{ active.type }}">
+  <input type="hidden" name="sel" value="{{ e.selection_id }}">
+  <input type="hidden" name="view" value="detail">
+{% endmacro %}
+
+{% macro source_send(e) %}
+<form class="act-verb" method="post" action="{{ url_for('library.library_action', action='send') }}">{{ csrf_field() }}
+  {{ lib_hidden(e) }}
+  <label class="dest-pick">to
+    <select name="destination" aria-label="project for {{ e.title }}">
+      <option value="">choose a project…</option>
+      {% for project in projects %}<option value="{{ project.key }}">{{ project.label }}</option>{% endfor %}
+    </select>
+  </label>
+  <input class="keep-note" name="note" maxlength="500" placeholder="note for this project (optional)" aria-label="Send note for {{ e.title }}">
+  <button class="btn btn-sm btn-primary" type="submit">Send to project</button>
+</form>
+{% endmacro %}
+
+{% macro result_link(r, compact=false) %}
+<a class="badge {{ 'badge-offer' if r.is_active else 'badge-closed' }}"
+   href="{{ url_for('inbox.inbox_page', scope=('current' if r.is_active else 'archive'), history=(none if r.is_active else 'results'), review='any', sel=r.id, view='detail') }}"
+   title="Open result ({{ 'active' if r.is_active else 'archived' }}): {{ r.title }}">
+  Inbox: {{ r.category | replace('_', ' ') }} · {{ 'open' if r.is_active else 'archived' }} · {{ r.review_state | replace('_', ' ') }}{% if not compact and r.suggested_destination %} → {{ r.suggested_destination }}{% endif %}
+</a>
+{% endmacro %}
+
+<header class="page-head">
+  <h1>Library</h1>
+  <p class="page-sum">{{ total }} {{ 'research subject' if active.is_research else ('save' if active.is_saved else 'item') }}{{ '' if total == 1 else 's' }}{% if cap_disclosure is not none %} · showing the newest {{ cap_disclosure }}{% endif %}</p>
+</header>
+
+<nav class="filter-tabs library-tabs" aria-label="Library sections">
+  <a class="{{ 'active' if not active.is_research and not active.is_saved }}"
+     href="{{ url_for('library.library_page', kind='all') }}"
+     {{ 'aria-current=page' if not active.is_research and not active.is_saved }}>Everything<span class="chip-count">{{ counts.all }}</span></a>
+  <a class="{{ 'active' if active.is_saved }}"
+     href="{{ url_for('library.library_page', kind='saves') }}"
+     {{ 'aria-current=page' if active.is_saved }}>Saves<span class="chip-count">{{ counts.saves }}</span></a>
+  <a class="{{ 'active' if active.is_research }}"
+     href="{{ url_for('library.library_page', kind='research', destination=default_destination) }}"
+     {{ 'aria-current=page' if active.is_research }}>Research<span class="chip-count">{{ counts.research }}</span></a>
+</nav>
+
+{% if project_errors %}
+<div class="flashes" role="alert">
+  {% for host, error in project_errors.items() %}<p class="flash flash-warn">Could not reach {{ host }} to list its projects: {{ error }}</p>{% endfor %}
+</div>
+{% endif %}
+
+{% if not active.is_research and not active.is_saved and collections %}
+<nav class="facet-chips collection-rail" aria-label="Categories">
+  <span class="facet-note">Categories</span>
+  <a class="chip {{ 'chip-active' if not active.collection }}"
+     href="{{ url_for('library.library_page', kind='all') }}">All</a>
+  {% for c in collections %}
+  <a class="chip {{ 'chip-active' if active.collection == c.slug }}"
+     href="{{ url_for('library.library_page', kind=active.kind, collection=c.slug) }}"
+     title="{{ c.description or c.slug }}" {{ 'aria-current=page' if active.collection == c.slug }}>{{ c.title }}<span class="chip-count">{{ c.count }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+{% if active.collection %}
+<div class="collection-head">
+  <h2>{{ collection_meta.title if collection_meta else active.collection }}</h2>
+  {% if collection_meta and collection_meta.description %}<p class="collection-desc">{{ collection_meta.description }}</p>{% endif %}
+</div>
+{% endif %}
+
+<form class="facet-bar library-facets" method="get" action="{{ url_for('library.library_page') }}">
+  <input type="hidden" name="kind" value="{{ active.kind }}">
+  <input type="hidden" name="collection" value="{{ active.collection }}">
+  {% if active.is_research %}
+  <select name="destination" aria-label="research destination" data-autosubmit
+          class="{{ 'select-active' if active.destination != default_destination }}">
+    {% for value, label in destination_labels.items() %}
+    <option value="{{ value }}" {{ 'selected' if active.destination == value }}>{{ label }} ({{ destination_counts[value] }})</option>
+    {% endfor %}
+    <option value="all" {{ 'selected' if active.destination == 'all' }}>All research ({{ destination_counts.all }})</option>
+  </select>
+  <select name="type" aria-label="stored research type" data-autosubmit
+          class="{{ 'select-active' if active.type }}">
+    <option value="">type: all</option>
+    {% for filing_type in filing_types %}<option value="{{ filing_type }}" {{ 'selected' if active.type == filing_type }}>{{ filing_type }}</option>{% endfor %}
+  </select>
+  {% elif active.is_saved %}
+  <select name="tag" aria-label="saved topic tag" data-autosubmit
+          class="{{ 'select-active' if active.tags }}">
+    <option value="">topic: all ({{ filed_counts.all }})</option>
+    {% for t in tags %}<option value="{{ t }}" {{ 'selected' if t in active.tags }}>{{ t }} ({{ topic_counts[t] }})</option>{% endfor %}
+  </select>
+  <select name="filed" aria-label="filing status" data-autosubmit
+          class="{{ 'select-active' if active.filed }}">
+    <option value="" {{ 'selected' if not active.filed }}>filed: all ({{ filed_counts.all }})</option>
+    <option value="filed" {{ 'selected' if active.filed == 'filed' }}>filed ({{ filed_counts.filed }})</option>
+    <option value="unfiled" {{ 'selected' if active.filed == 'unfiled' }}>unfiled ({{ filed_counts.unfiled }})</option>
+  </select>
+  {% else %}
+  <div class="facet-chips" role="group" aria-label="Archive kind">
+    {% for k, label in [('all', 'all'), ('kept', 'reference'), ('brief', 'briefs'), ('save', 'saves')] %}
+    <a class="chip {{ 'chip-active' if active.kind == k }}"
+       href="{{ url_for('library.library_page', kind=k, collection=active.collection or none, tag=active.tags or none, source=active.source or none, q=active.q or none, age=active.age or none, sort=(active.sort if active.sort != 'newest' else none)) }}"
+       {{ 'aria-current=page' if active.kind == k }}>{{ label }}<span class="chip-count">{{ counts[k] }}</span></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if not active.is_research and not active.is_saved %}
+  <details class="facet-multi{{ ' select-active' if active.tags else '' }}" data-autosubmit-on-close>
+    <summary aria-label="topic tag">{{ 'topic: all' if not active.tags else 'topic: ' ~ (active.tags | length) ~ ' selected' }}</summary>
+    <div class="facet-multi-body">
+      {% for t in tags %}
+      <label class="facet-multi-opt"><input type="checkbox" name="tag" value="{{ t }}" {{ 'checked' if t in active.tags }}>{{ t }}</label>
+      {% endfor %}
+    </div>
+  </details>
+  <select name="source" aria-label="source kind" data-autosubmit class="{{ 'select-active' if active.source }}">
+    <option value="">source: all</option>
+    {% for source in source_kinds %}<option value="{{ source }}" {{ 'selected' if active.source == source }}>{{ source | source_label }}</option>{% endfor %}
+  </select>
+  <select name="age" aria-label="time window" data-autosubmit class="{{ 'select-active' if active.age }}">
+    {% for value, label in [('', 'time: all'), ('1', 'today'), ('3', 'last 3 days'), ('7', 'last week'), ('30', 'last month')] %}
+    <option value="{{ value }}" {{ 'selected' if active.age == value }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  <select name="sort" aria-label="sort order" data-autosubmit>
+    <option value="newest" {{ 'selected' if active.sort == 'newest' }}>sort: newest</option>
+    <option value="oldest" {{ 'selected' if active.sort == 'oldest' }}>sort: oldest</option>
+  </select>
+  <input class="search" type="search" name="q" value="{{ active.q }}" placeholder="{{ 'Search research…' if active.is_research else ('Search saves…' if active.is_saved else 'Search titles, summaries and notes…') }}" aria-label="search library">
+  <button class="btn" type="submit">Search</button>
+  {% if active.tags or active.source or active.q or active.age or active.type or active.filed or (active.is_research and active.destination != default_destination) or (not active.is_research and not active.is_saved and (active.kind != 'all' or active.collection)) %}
+  <span class="facet-note">{{ entries | length }} of {{ total }} ·
+    <a href="{{ url_for('library.library_page', kind=('research' if active.is_research else ('saves' if active.is_saved else 'all')), destination=(default_destination if active.is_research else none)) }}">clear</a>
+  </span>
+  {% endif %}
+</form>
+
+{% if not entries and not selected %}
+<div class="empty">
+  {% if active.is_research %}
+  <p><strong>No research subjects match this view.</strong> A save shows up here once its analysis files it to a research shelf.</p>
+  <p class="facet-note"><a href="{{ url_for('library.library_page', kind='all') }}">Browse everything</a> instead.</p>
+  {% elif active.is_saved %}
+  <p><strong>No saves match this view.</strong> <a href="{{ url_for('library.library_page', kind='saves') }}">Clear</a> the filters to see every analysed save.</p>
+  {% elif active.collection and collection_meta and not collection_meta.count %}
+  <p><strong>Nothing in {{ collection_meta.title }} yet.</strong> {{ collection_meta.description }}</p>
+  {% elif active.collection %}
+  <p><strong>Nothing in {{ collection_meta.title if collection_meta else active.collection }} matches those filters.</strong></p>
+  {% elif total %}
+  <p><strong>Nothing matches those filters.</strong> <a href="{{ url_for('library.library_page', kind='all') }}">Clear</a> to see all {{ total }} items.</p>
+  {% else %}
+  <p><strong>Your library is empty.</strong> Collected items, briefs, saves and references appear here once Wireline has run.</p>
+  {% endif %}
+</div>
+{% else %}
+<div class="library-workspace split {{ 'is-detail' if active.view == 'detail' }}">
+  <section class="library-list" aria-label="{{ 'Research subjects' if active.is_research else ('Saves' if active.is_saved else 'Library items') }}">
+    <div class="library-list-head {{ 'is-research' if active.is_research else ('is-saved' if active.is_saved) }}" aria-hidden="true">
+      {% if active.is_research %}<span>Subject</span><span>Type</span><span>Category</span><span>Confidence</span><span>Updated</span>
+      {% elif active.is_saved %}<span>Save</span><span>Author</span><span>Topic</span><span>Filing</span><span>Saved</span>
+      {% else %}<span>Item</span><span>Kind</span><span>Source</span><span>Updated</span>{% endif %}
+    </div>
+    {% for e in entries %}
+    <a class="library-row {{ 'is-research' if active.is_research else ('is-saved' if active.is_saved) }}"
+       href="{{ url_for('library.library_page', kind=active.kind, destination=active.destination or none, type=active.type or none, filed=active.filed or none, collection=active.collection or none, tag=active.tags or none, source=active.source or none, q=active.q or none, age=active.age or none, sort=(active.sort if active.sort != 'newest' else none), sel=e.selection_id, view='detail') }}"
+       {{ 'aria-current=true' if selected and selected.selection_id == e.selection_id }}>
+      <span class="library-row-main">
+        <strong>{{ e.filing.name if active.is_research and e.filing else e.title }}</strong>
+        {% if active.is_research %}<span class="library-mobile-meta">{{ e.filing.type or '—' }} · {{ e.filing.confidence or 'Unknown' }} · {{ e.display_at[:10] or '—' }}</span>
+        {% elif active.is_saved %}<span class="library-mobile-meta">{% if e.topic_tag %}<span class="tag tag-topic">{{ e.topic_tag }}</span> · {% endif %}{{ e.author or 'unknown author' }} · {{ e.display_at[:10] or '—' }}{% if e.filing %} · {{ e.filing.type }} · {{ e.filing.category }} · {{ e.filing.destination_label }}{% else %} · unfiled{% endif %}</span>
+        {% else %}<span class="library-mobile-meta">{{ 'reference' if e.kind == 'kept' else e.kind }} · {{ (e.source_kind | source_label) or '—' }} · {{ e.display_at[:10] or '—' }}</span>{% endif %}
+        <small>{{ (e.filing.how_to_capitalise or e.filing.why_it_matters or e.filing.what_it_is) if active.is_research and e.filing else (e.bullets[0] if e.bullets else e.condensed or e.summary or e.reference_note) }}</small>
+      </span>
+      {% if active.is_research %}
+      <span>{{ e.filing.type or '—' }}</span><span>{{ e.filing.category or '—' }}</span>
+      <span class="research-confidence confidence-{{ (e.filing.confidence or 'unknown') | lower }}">{{ e.filing.confidence or 'Unknown' }}</span>
+      <time datetime="{{ e.display_at }}">{{ e.display_at[:10] or '—' }}</time>
+      {% elif active.is_saved %}
+      <span>{{ e.author or '—' }}</span>
+      <span>{% if e.topic_tag %}<span class="tag tag-topic">{{ e.topic_tag }}</span>{% else %}—{% endif %}</span>
+      <span class="saved-filing-meta">{% if e.filing %}{{ e.filing.type or '—' }} · {{ e.filing.category }} · {{ e.filing.destination_label }}{% else %}unfiled{% endif %}</span>
+      <time datetime="{{ e.display_at }}">{{ e.display_at[:10] or '—' }}</time>
+      {% else %}
+      <span>{{ 'reference' if e.kind == 'kept' else e.kind }}</span><span>{{ (e.source_kind | source_label) or '—' }}</span>
+      <time datetime="{{ e.display_at }}">{{ e.display_at[:10] or '—' }}</time>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </section>
+
+  <article class="library-detail" aria-label="Selected Library detail">
+    {% if selected %}
+    <a class="library-back" href="{{ url_for('library.library_page', kind=active.kind, destination=active.destination or none, type=active.type or none, filed=active.filed or none, collection=active.collection or none, tag=active.tags or none, source=active.source or none, q=active.q or none, age=active.age or none, sort=(active.sort if active.sort != 'newest' else none)) }}">← Back to the list</a>
+
+    {% if active.is_research %}
+    <div class="research-facts">
+      <span class="badge badge-research">{{ selected.filing.origin_label }}</span>
+      <span>{{ selected.filing.destination_label }}</span>
+      {% if selected.filing.type %}<span>{{ selected.filing.type }}</span>{% endif %}
+      {% if selected.filing.category %}<span>{{ selected.filing.category }}</span>{% endif %}
+      {% if selected.filing.confidence %}<span class="research-confidence confidence-{{ selected.filing.confidence | lower }}">Confidence: {{ selected.filing.confidence }}</span>{% endif %}
+      {% if selected.source_kind %}<span>{{ selected.source_kind }}</span>{% endif %}
+      {% if selected.author %}<span>{{ selected.author }}</span>{% endif %}
+      {% if selected.display_at %}<span>updated {{ selected.display_at[:10] }}</span>{% endif %}
+    </div>
+    <h2 class="library-detail-title">{{ selected.filing.name or selected.title }}</h2>
+    {% if selected.brief_md or selected.text or selected.summary %}<div class="reader-body library-source-body">{{ (selected.brief_md or selected.text or selected.summary) | md_view }}</div>{% endif %}
+    {% if selected.filing.what_it_is %}<section class="research-copy"><h3>What it is</h3><p>{{ selected.filing.what_it_is }}</p></section>{% endif %}
+    {% if selected.filing.why_it_matters %}<section class="research-copy"><h3>Why it matters</h3><p>{{ selected.filing.why_it_matters }}</p></section>{% endif %}
+    {% if selected.filing.how_to_capitalise %}<section class="research-copy research-angle"><h3>Usefulness / product angle</h3><p>{{ selected.filing.how_to_capitalise }}</p></section>{% endif %}
+    {% if selected.filing.notes %}<section class="research-copy"><h3>Investigation notes{% if selected.filing.note_date %} · {{ selected.filing.note_date }}{% endif %}</h3><p>{{ selected.filing.notes }}</p></section>{% endif %}
+    {% if selected.filing.risk_notes %}<section class="research-copy research-risks"><h3>Risks</h3><p>{{ selected.filing.risk_notes }}</p></section>{% endif %}
+    {% if selected.filing.flag %}<p class="research-critical"><strong>Critical</strong> · {{ selected.filing.flag_reason or 'Flagged for immediate review; no reason was recorded.' }}</p>{% endif %}
+    <footer class="ref-foot">
+      <div class="ref-links">
+        {% if selected.url %}<a href="{{ selected.url | safe_url }}" target="_blank" rel="noopener">Open source ↗</a>{% endif %}
+        {% if selected.filing.source_url and selected.filing.source_url != selected.url %}<a href="{{ selected.filing.source_url | safe_url }}" target="_blank" rel="noopener">Research source ↗</a>{% endif %}
+        {% for evidence in selected.evidence %}<a href="{{ evidence | safe_url }}" target="_blank" rel="noopener">evidence {{ loop.index }}</a>{% endfor %}
+      </div>
+    </footer>
+    {% elif active.is_saved %}
+    <div class="research-facts">
+      <span class="badge badge-save">saved</span>
+      <span>{{ (selected.source_kind | source_label) or 'unknown source' }}</span>
+      {% if selected.author %}<span>{{ selected.author }}</span>{% endif %}
+      {% if selected.display_at %}<span>{{ selected.display_at[:10] }}</span>{% endif %}
+    </div>
+    <h2 class="library-detail-title">{{ selected.title }}</h2>
+    {% if selected.topic_tag %}<div class="ref-tags"><span class="tag tag-topic">{{ selected.topic_tag }}</span></div>{% endif %}
+    <div class="reader-body library-source-body">{{ selected.brief_md | md_view }}</div>
+    {% if selected.filing %}
+    <section class="saved-filing-block" aria-label="Saved filing">
+      <h3>Filing</h3>
+      <div class="research-facts">
+        <span class="badge badge-research">{{ selected.filing.origin_label }}</span>
+        <span>{{ selected.filing.destination_label }}</span>
+        {% if selected.filing.type %}<span>{{ selected.filing.type }}</span>{% endif %}
+        {% if selected.filing.category %}<span>{{ selected.filing.category }}</span>{% endif %}
+        {% if selected.filing.confidence %}<span class="research-confidence confidence-{{ selected.filing.confidence | lower }}">Confidence: {{ selected.filing.confidence }}</span>{% endif %}
+      </div>
+      {% if selected.filing.what_it_is %}<section class="research-copy"><h3>What it is</h3><p>{{ selected.filing.what_it_is }}</p></section>{% endif %}
+      {% if selected.filing.why_it_matters %}<section class="research-copy"><h3>Why it matters</h3><p>{{ selected.filing.why_it_matters }}</p></section>{% endif %}
+      {% if selected.filing.how_to_capitalise %}<section class="research-copy research-angle"><h3>Usefulness / product angle</h3><p>{{ selected.filing.how_to_capitalise }}</p></section>{% endif %}
+      {% if selected.filing.notes %}<section class="research-copy"><h3>Investigation notes{% if selected.filing.note_date %} · {{ selected.filing.note_date }}{% endif %}</h3><p>{{ selected.filing.notes }}</p></section>{% endif %}
+      {% if selected.filing.risk_notes %}<section class="research-copy research-risks"><h3>Risks</h3><p>{{ selected.filing.risk_notes }}</p></section>{% endif %}
+      {% if selected.filing.flag %}<p class="research-critical"><strong>Critical</strong> · {{ selected.filing.flag_reason or 'Flagged for immediate review; no reason was recorded.' }}</p>{% endif %}
+    </section>
+    {% endif %}
+    <footer class="ref-foot">
+      <div class="ref-links">
+        {% if selected.url %}<a href="{{ selected.url | safe_url }}" target="_blank" rel="noopener">Open source ↗</a>{% endif %}
+        {% if selected.filing.source_url and selected.filing.source_url != selected.url %}<a href="{{ selected.filing.source_url | safe_url }}" target="_blank" rel="noopener">Research source ↗</a>{% endif %}
+      </div>
+    </footer>
+    {% else %}
+    <div class="research-facts">
+      <span class="badge badge-{{ selected.kind }}">{{ 'reference' if selected.kind == 'kept' else selected.kind }}</span>
+      <span>{{ (selected.source_kind | source_label) or 'unknown source' }}</span>
+      {% if selected.author %}<span>{{ selected.author }}</span>{% endif %}
+      {% if selected.display_at %}<span>{{ selected.display_at[:10] }}</span>{% endif %}
+    </div>
+    <h2 class="library-detail-title">{% if selected.url %}<a href="{{ selected.url | safe_url }}" target="_blank" rel="noopener">{{ selected.title }}</a>{% else %}{{ selected.title }}{% endif %}</h2>
+    {% if selected.topic_tag or selected.tags %}<div class="ref-tags">{% if selected.topic_tag %}<span class="tag tag-topic">{{ selected.topic_tag }}</span>{% endif %}{% for tag in selected.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</div>{% endif %}
+    {% if selected.reference_note %}<section class="ref-note"><span class="ref-note-label">Why I referenced this</span><span class="ref-note-body">{{ selected.reference_note }}</span></section>{% endif %}
+    {% if selected.no_result_reason %}<p class="ref-nobrief"><strong>No Inbox decision:</strong> {{ selected.no_result_reason }}</p>{% endif %}
+    {% if selected.brief_md %}<div class="reader-body library-source-body">{{ selected.brief_md | md_view }}</div>
+    {% elif selected.text %}<div class="reader-body library-source-body">{{ selected.text | md_view }}</div>
+    {% elif selected.condensed or selected.summary %}<p class="ref-lede">{{ selected.condensed or selected.summary }}</p>
+    {% else %}<p class="ref-nobrief">Referenced without a writeup — the source link is the reference.</p>{% endif %}
+
+    {% if selected.inbox_results %}<div class="library-results" aria-label="Linked Inbox results">{% for result in selected.inbox_results %}{{ result_link(result) }}{% endfor %}</div>{% endif %}
+    {% if selected.actions %}
+    <div class="block act-log-block"><span class="block-lab">What has been done ▸</span><ul class="act-log">
+      {% for action in selected.actions %}<li><span class="badge badge-{{ action.tone }}">{{ action.delivery_state }}</span> <strong>{{ action.label }}</strong>{% if action.destination %} → {{ action.destination }}{% endif %}{% if action.updated_at %}<span class="act-when" title="{{ action.updated_at }}">{{ action.updated_at | age }}</span>{% endif %}{% if action.receipt %}<div class="act-receipt"><code>{{ action.receipt }}</code></div>{% endif %}{% if action.error %}<div class="act-error">{{ action.error }}</div>{% endif %}</li>{% endfor %}
+    </ul></div>
+    {% endif %}
+    {% if selected.url or selected.evidence or selected.subject_id %}
+    <footer class="ref-foot">
+      <div class="ref-links">{% if selected.url %}<a href="{{ selected.url | safe_url }}" target="_blank" rel="noopener">Open source ↗</a>{% endif %}{% for evidence in selected.evidence %}<a href="{{ evidence | safe_url }}" target="_blank" rel="noopener">evidence {{ loop.index }}</a>{% endfor %}</div>
+      {% if selected.subject_id %}
+      <div class="ref-acts">
+        {{ source_send(selected) }}
+        {% if selected.item_id %}
+          {% if selected.kind == 'kept' %}
+          <form method="post" action="{{ url_for('library.library_reference_note', item_id=selected.item_id) }}">{{ csrf_field() }}{{ lib_hidden(selected) }}<input class="keep-note" name="note" value="{{ selected.reference_note }}" placeholder="why reference it (optional)" aria-label="Reference note for {{ selected.title }}" title="stored with this reference and searchable here"><button class="btn btn-sm" type="submit">Save note</button>{% if selected.reference_note %}<button class="btn btn-ghost btn-sm" type="submit" name="clear" value="1">Clear note</button>{% endif %}</form>
+          <form method="post" action="{{ url_for('library.library_unkeep', item_id=selected.item_id) }}">{{ csrf_field() }}{{ lib_hidden(selected) }}<button class="btn btn-ghost btn-sm" type="submit">Remove reference</button></form>
+          {% else %}
+          <form method="post" action="{{ url_for('library.library_keep', item_id=selected.item_id) }}">{{ csrf_field() }}{{ lib_hidden(selected) }}<input class="keep-note" name="note" placeholder="why reference it (optional)" aria-label="Optional reference note for {{ selected.title }}"><button class="btn btn-sm" type="submit">Keep as reference</button></form>
+          {% endif %}
+          {% if active.collection %}<form method="post" action="{{ url_for('library.library_collection_remove', item_id=selected.item_id, slug=active.collection) }}">{{ csrf_field() }}{{ lib_hidden(selected) }}<button class="btn btn-ghost btn-sm" type="submit">Remove from category</button></form>{% endif %}
+        {% endif %}
+      </div>
+      {% endif %}
+    </footer>
+    {% endif %}
+    {% endif %}
+    {% endif %}
+  </article>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Worth knowing · Inbox · Wireline{% endblock %}
+{% block content %}
+
+{# Read-only: what each batch triage run put in its Worth knowing bucket. Nothing here asks for a
+   decision; newest run first, one list per run, each item with its source and the reason. #}
+<header class="page-head">
+  <h1>Inbox</h1>
+  <span class="page-count">Worth knowing · latest 200 items, newest run first</span>
+</header>
+
+{% include "_inbox_sections.html" %}
+
+{% if not runs %}
+<div class="empty">
+  <p>No triage run has recorded anything worth knowing yet.</p>
+  <p>The batch triage runs twice a day; its Worth knowing items appear here, newest run first.</p>
+</div>
+{% else %}
+{% for run in runs %}
+<section class="wk-run" aria-label="Triage run {{ run.id }}">
+  <h2 class="wk-run-head">Triage run
+    {% if run.finished_at %}<span title="{{ run.finished_at }}">{{ run.finished_at | ago }}</span>{% endif %}
+    <span class="count">{{ run.entries | length }}</span>
+  </h2>
+  <ul class="ev-list">
+    {% for item in run.entries %}
+    <li class="ev" data-worth-item>
+      <div class="ev-head">
+        {% if item.url %}<a class="ev-title" href="{{ item.url | safe_url }}" target="_blank" rel="noopener">{{ item.title }}</a>
+        {% else %}<span class="ev-title">{{ item.title }}</span>{% endif %}
+      </div>
+      {% if item.reason %}<p class="ev-claim">{{ item.reason }}</p>{% endif %}
+      <p class="ev-meta">{{ item.lane }}{% if item.author %} · {{ item.author }}{% endif %}{% if item.at %} · <span title="{{ item.at }}">{{ item.at | age }}</span>{% endif %}</p>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endif %}
+
+{% endblock %}

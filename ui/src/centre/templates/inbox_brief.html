@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Deep read · {{ result.title }} · Wireline{% endblock %}
+{% block content %}
+
+{# The Inbox detail pane condenses; this page is the whole stored brief for the source the
+   decision came from. One reading column, the decision it belongs to named at the top, and the
+   original source one click away — so nothing here has to be taken on trust. #}
+<header class="page-head">
+  <h1>Deep read</h1>
+  <span class="page-count">the whole brief behind one decision — nothing trimmed</span>
+  <a class="btn deep-back" href="{{ back_url }}">← back to the inbox</a>
+</header>
+
+<article class="deep">
+  <p class="deep-decision">Behind the decision
+    <a href="{{ back_url }}">{{ result.title }}</a>
+    <span class="cat cat-{{ result.category }}">{{ result.category_label }}</span>
+  </p>
+
+  <div class="brief-byline deep-byline">
+    <h2>{{ source.source_title or source.item_id }}</h2>
+    {% if source.created_at %}
+    <span class="reader-meta" title="{{ source.created_at }}">{{ source.created_at | ago }}</span>
+    {% endif %}
+  </div>
+  <p class="deep-source">{{ source.source_kind_label }} ·
+    {{ source.intent_label or 'how it reached you was not recorded' }}
+    {%- if source_url %} · <a href="{{ source_url | safe_url }}" target="_blank" rel="noopener">the original source ↗</a>{% endif %}
+  </p>
+
+  <div class="reader-body deep-body">{{ brief_md | md_view }}</div>
+
+  <p class="deep-foot"><a href="{{ back_url }}">← back to the inbox</a></p>
+</article>
+
+{% endblock %}

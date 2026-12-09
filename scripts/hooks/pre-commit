@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -uo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+if ! bash "$repo_root/scripts/check.sh" --fast; then
+    echo "pre-commit: checks failed; run scripts/check.sh for the full gate." >&2
+    exit 1
+fi

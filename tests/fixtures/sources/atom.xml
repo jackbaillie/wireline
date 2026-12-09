@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example Engineering</title>
+  <id>tag:eng.example.com,2026:feed</id>
+  <updated>2026-11-20T10:00:00Z</updated>
+  <link rel="self" href="https://eng.example.com/atom.xml"/>
+  <entry>
+    <title type="html">Scaling &lt;em&gt;queues&lt;/em&gt; to a billion jobs</title>
+    <id>tag:eng.example.com,2026:post-42</id>
+    <link rel="replies" href="https://eng.example.com/posts/42#comments"/>
+    <link rel="alternate" type="text/html" href="/posts/42"/>
+    <published>2026-11-19T18:00:00Z</published>
+    <updated>2026-11-20T09:00:00Z</updated>
+    <author><name>Grace Engineer</name></author>
+    <category term="infrastructure"/>
+    <summary>Summary only.</summary>
+    <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Long body about <strong>queues</strong>.</p></div></content>
+  </entry>
+  <entry>
+    <title>Updated-only entry</title>
+    <id>https://eng.example.com/posts/43</id>
+    <updated>2026-11-19T07:15:00+01:00</updated>
+    <summary type="html">&lt;p&gt;Only an updated date.&lt;/p&gt;</summary>
+  </entry>
+</feed>

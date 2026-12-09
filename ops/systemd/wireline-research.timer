@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily web research at 06:30 UTC, before the collector scores its findings
+
+[Timer]
+OnCalendar=*-*-* 06:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

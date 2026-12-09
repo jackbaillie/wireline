@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Home · Wireline{% endblock %}
+{% block content %}
+{% from "_alerts.html" import alerts_section with context %}
+{% set empty %}<strong>No alerts in the last {{ alerts.days }} days.</strong> Anything matching what you said should interrupt you is sent straight to Telegram and listed here.{% endset %}
+
+<header class="page-head home-head">
+  <h1>Home</h1>
+  <p class="page-sum">
+    <a href="{{ url_for('projects.projects_page') }}">{{ open_total }} open proposal{{ '' if open_total == 1 else 's' }}</a>{% if high_total %} ({{ high_total }} high){% endif %}
+    across {{ project_count }} project{{ '' if project_count == 1 else 's' }}
+    · {{ alerts.total }} alert{{ '' if alerts.total == 1 else 's' }} in the last {{ alerts.days }} days
+    · <a href="{{ url_for('inbox.inbox_page') }}">{{ inbox.new }} to review</a>
+  </p>
+</header>
+{% for error in project_errors %}<p class="note-warn">{{ error }}</p>{% endfor %}
+
+<div class="home-grid">
+  <div class="home-main">
+
+    <section class="section" aria-labelledby="h-proposals">
+      <div class="section-head">
+        <h2 id="h-proposals">Newest proposals</h2>
+        <a class="section-more" href="{{ url_for('projects.projects_page') }}">All projects</a>
+      </div>
+      {% if proposals %}
+      <ol class="feed">
+        {% for p in proposals %}
+        <li class="feed-row">
+          <span class="importance importance-{{ p.importance }}">{{ p.importance_label }}</span>
+          <div class="feed-main">
+            <a class="feed-title" href="{{ url_for('projects.projects_page', sel=p.project, view='detail') }}{% if p.result_id or p.key %}#p-{{ p.result_id or p.key }}{% endif %}">{{ p.title }}</a>
+            {% if p.body %}<p class="feed-text">{{ p.body | truncate(240) }}</p>{% endif %}
+            <p class="feed-meta"><span class="feed-project">{{ p.project }}</span>{% if p.source %} · {{ p.source }}{% endif %}{% if p.filed_at %} · filed <time datetime="{{ p.filed_at }}" title="{{ p.filed_at }}">{{ p.filed_at | ago }}</time>{% endif %}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="empty">
+        <p><strong>No open proposals.</strong> When the Inbox finds something that changes one of your
+          projects, it files a proposal into that repo's <span class="mono">docs/WIRELINE.md</span> and it
+          shows up here.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    {{ alerts_section(alerts, empty) }}
+
+  </div>
+
+  <aside class="home-side">
+
+    <section class="section" aria-labelledby="h-saves">
+      <div class="section-head">
+        <h2 id="h-saves">Recent saves</h2>
+        <a class="section-more" href="{{ url_for('library.library_page', kind='saves') }}">Library</a>
+      </div>
+      {% if saves %}
+      <ul class="save-list">
+        {% for s in saves %}
+        <li>
+          <a class="save-title" href="{{ url_for('library.library_page', kind='all', sel=s.sel, view='detail') }}">{{ s.title }}</a>
+          <span class="save-meta"><span class="src src-{{ s.kind }}">{{ s.label }}</span> · <time datetime="{{ s.when }}">{{ s.when | ago }}</time></span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="side-empty">Nothing saved yet. Bookmark a post on X, save a YouTube video or mark
+        something as a reference, and it lands here.</p>
+      {% endif %}
+    </section>
+
+    <section class="section" aria-labelledby="h-review">
+      <div class="section-head">
+        <h2 id="h-review">To review</h2>
+        <a class="section-more" href="{{ url_for('inbox.inbox_page') }}">Inbox</a>
+      </div>
+      {% if top_results %}
+      <ul class="save-list">
+        {% for r in top_results %}
+        <li>
+          <a class="save-title" href="{{ url_for('inbox.inbox_page', sel=r.id, view='detail') }}">{{ r.title }}</a>
+          <span class="save-meta"><span class="cat cat-{{ r.category }}">{{ r.category | replace('_', ' ') }}</span>{% if r.suggested_destination %} · for {{ r.suggested_destination }}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="side-empty">Nothing waiting for a decision.</p>
+      {% endif %}
+    </section>
+
+    <section class="section" aria-labelledby="h-brief">
+      <div class="section-head">
+        <h2 id="h-brief">Today's brief</h2>
+        <a class="section-more" href="{{ url_for('today.today_page') }}">Read it</a>
+      </div>
+      {% if newsletter %}
+      <p class="brief-line"><strong>{{ newsletter.title }}</strong> · <time datetime="{{ newsletter.created_at }}">{{ newsletter.created_at | ago }}</time></p>
+      {% if tldr %}<div class="reader-body brief-glance">{{ tldr | md_view }}</div>{% endif %}
+      {% else %}
+      <p class="side-empty">No brief yet. The first one is written after the next Inbox run.</p>
+      {% endif %}
+    </section>
+
+  </aside>
+</div>
+
+{% endblock %}

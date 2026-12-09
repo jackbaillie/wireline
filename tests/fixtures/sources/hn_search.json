@@ -1,0 +1,29 @@
+{
+  "hits": [
+    {
+      "objectID": "45000001",
+      "title": "Show HN: A tiny SQLite feed reader",
+      "url": "https://reader.example.dev/?utm_source=hn",
+      "author": "builder",
+      "points": 412,
+      "num_comments": 3,
+      "created_at_i": 1795161600,
+      "story_text": null
+    },
+    {
+      "objectID": "45000002",
+      "title": "Ask HN: How do you keep up with security news?",
+      "url": null,
+      "author": "curious",
+      "points": 180,
+      "num_comments": 0,
+      "created_at_i": 1795168800,
+      "story_text": "<p>I follow too many feeds &amp; lists.</p>"
+    },
+    {
+      "objectID": "not-a-number",
+      "title": "Malformed hit is skipped"
+    }
+  ],
+  "nbHits": 3
+}

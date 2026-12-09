@@ -1,0 +1,11 @@
+{
+  "_comment": "Optional security add-on. Not read on its own: copy the entries you want into the matching lists of configs/sources.json. Advisories that affect your own stack already reach you through the default sources and the urgent bar in about-me.md; these feeds add security research and incident reporting for readers who follow the field.",
+  "rss": {
+    "feeds": [
+      {"name": "Krebs on Security", "url": "https://krebsonsecurity.com/feed/", "category": "security"},
+      {"name": "Google Project Zero", "url": "https://projectzero.google/feed.xml", "category": "security"},
+      {"name": "Schneier on Security", "url": "https://www.schneier.com/feed/atom/", "category": "security"},
+      {"name": "The GitHub Blog: Security", "url": "https://github.blog/security/feed/", "category": "security"}
+    ]
+  }
+}

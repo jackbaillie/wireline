@@ -1,0 +1,12 @@
+[Unit]
+Description=Wireline - wiki update: write-ups, topic pages, dossiers, index and the MCP search mirror
+OnFailure=wireline-alert@%n.service
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/wireline
+# Model calls per run are capped by the WIKI_* settings; a run with nothing new makes none. A
+# second update exits instead of waiting while one is running. The script loads .env itself.
+ExecStart=/usr/bin/python3 %h/wireline/scripts/wiki_update.py
+TimeoutStartSec=7200

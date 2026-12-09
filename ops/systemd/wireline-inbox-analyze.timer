@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Wireline Inbox analysis at 08:45 and 20:00 UTC
+
+[Timer]
+OnCalendar=*-*-* 08:45:00 UTC
+OnCalendar=*-*-* 20:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

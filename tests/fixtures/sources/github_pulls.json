@@ -1,0 +1,7 @@
+[
+  {"number": 512, "title": "Add retry with backoff", "html_url": "https://github.com/example/tool/pull/512",
+   "merged_at": "2026-11-20T08:00:00Z", "user": {"login": "contributor"},
+   "body": "Retries 429 and 5xx.", "labels": [{"name": "enhancement"}]},
+  {"number": 511, "title": "Closed without merge", "html_url": "https://github.com/example/tool/pull/511",
+   "merged_at": null, "user": {"login": "drive-by"}, "body": "", "labels": []}
+]

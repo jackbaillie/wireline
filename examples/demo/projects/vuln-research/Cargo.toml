@@ -1,0 +1,11 @@
+[package]
+name = "vuln-research-harnesses"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+
+[build-dependencies]
+cc = "1"

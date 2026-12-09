@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Wiki · Wireline{% endblock %}
+{% block content %}
+{% set tab_label = {'topics': 'area', 'sources': 'month', 'dossiers': 'type', 'other': 'folder'}[active_tab] %}
+
+<header class="page-head">
+  <h1>Wiki</h1>
+  <p class="page-sum" title="{{ root }}">{{ counts.values() | sum }} page{{ '' if counts.values() | sum == 1 else 's' }}, kept up to date as Wireline collects</p>
+</header>
+
+{% if not exists %}
+<div class="empty">
+  <p>No wiki folder yet. The wiki stage of <span class="mono">python3 wireline.py run</span> creates it
+    and keeps it up to date. Set <span class="mono">WIKI_DIR</span> to use another folder.</p>
+</div>
+{% else %}
+
+<nav class="filter-tabs library-tabs" aria-label="Wiki sections">
+  {% for key, label, _hint in tabs %}
+  <a class="{{ 'active' if active_tab == key }}" href="{{ url_for('wiki.wiki_page', tab=key) }}"
+     {{ 'aria-current=page' if active_tab == key }}>{{ label }}<span class="chip-count">{{ counts[key] }}</span></a>
+  {% endfor %}
+</nav>
+
+<form class="facet-bar library-facets" method="get" action="{{ url_for('wiki.wiki_page') }}">
+  <input type="hidden" name="tab" value="{{ active_tab }}">
+  <input class="search" type="search" name="q" value="{{ q }}" placeholder="Search titles and text…" aria-label="Search this section">
+  <button class="btn" type="submit">Search</button>
+  <span class="facet-note">{{ rows | length }} of {{ total }}{% if total > rows | length %} · showing the newest {{ list_cap }}{% endif %}{% if q %} · <a href="{{ url_for('wiki.wiki_page', tab=active_tab) }}">clear</a>{% endif %}</span>
+</form>
+
+{% if not rows and not selected %}
+<div class="empty">
+  {% for key, _label, hint in tabs if key == active_tab %}
+  <p>{% if q %}Nothing in this section matches “{{ q }}”.{% else %}{{ hint }}{% endif %}</p>
+  {% endfor %}
+</div>
+{% else %}
+<div class="library-workspace split wiki-workspace {{ 'is-detail' if view == 'detail' }}">
+  <section class="library-list" aria-label="Wiki pages">
+    <div class="library-list-head is-wiki" aria-hidden="true">
+      <span>Page</span><span>{{ tab_label }}</span><span>Changed</span>
+    </div>
+    {% for p in rows %}
+    <a class="library-row is-wiki"
+       href="{{ url_for('wiki.wiki_page', tab=active_tab, q=q or none, page=p.rel, view='detail') }}"
+       {% if selected and selected.rel == p.rel %}aria-current="true"{% endif %}>
+      <span class="library-row-main">
+        <strong>{{ p.title }}</strong>
+        {% if p.description %}<small>{{ p.description }}</small>{% endif %}
+        <span class="library-mobile-meta">{{ p.group or p.type or '—' }} · {{ p.modified[:10] }}</span>
+      </span>
+      <span class="mono">{{ p.group or p.type or '—' }}</span>
+      <time class="mono" datetime="{{ p.modified }}" title="{{ p.modified }}">{{ p.modified | ago }}</time>
+    </a>
+    {% endfor %}
+  </section>
+
+  <article class="library-detail" aria-label="Selected wiki page">
+    {% if selected %}
+    <a class="library-back" href="{{ url_for('wiki.wiki_page', tab=active_tab, q=q or none) }}">← Back to the list</a>
+    <div class="research-facts">
+      <span class="badge badge-research">{{ selected.type or selected.tab }}</span>
+      <span class="facet-note" title="{{ selected.rel }}">{{ selected.rel.rsplit('/', 1)[0] if '/' in selected.rel else 'wiki' }}</span>
+      {% if selected.updated %}<span class="facet-note">updated {{ selected.updated }}</span>{% endif %}
+    </div>
+    <h2 class="library-detail-title">{% if selected.url %}<a href="{{ selected.url | safe_url }}" target="_blank" rel="noopener">{{ selected.title }}</a>{% else %}{{ selected.title }}{% endif %}</h2>
+    {% if selected.tags %}<div class="ref-tags">{% for tag in selected.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</div>{% endif %}
+    {% if selected.error %}<p class="cfg-note-warn">Could not read this page: {{ selected.error }}</p>{% endif %}
+    <div class="reader-body library-source-body">{{ selected.body | md_view(wikilink) }}</div>
+    {% if selected.truncated %}<p class="facet-note">Showing the first 512 KB of this page.</p>{% endif %}
+    {% endif %}
+  </article>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

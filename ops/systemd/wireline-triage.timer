@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Wireline batch triage at 09:30 and 21:15 UTC, after the Inbox analysis
+
+[Timer]
+OnCalendar=*-*-* 09:30:00 UTC
+OnCalendar=*-*-* 21:15:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

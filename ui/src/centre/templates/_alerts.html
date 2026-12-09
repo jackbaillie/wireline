@@ -1,0 +1,25 @@
+{# The "Alerts sent" section shared by Home and Projects: urgent Telegram alerts, newest first. #}
+{% macro alerts_section(alerts, empty) %}
+<section class="section" id="alerts" aria-labelledby="h-alerts">
+  <div class="section-head">
+    <h2 id="h-alerts">Alerts sent</h2>
+    <span class="section-note">Telegram · last {{ alerts.days }} days{% if alerts.failed %} · <span class="text-fail">{{ alerts.failed }} failed to send</span>{% endif %}</span>
+  </div>
+  {% if alerts.rows %}
+  <ol class="feed">
+    {% for a in alerts.rows %}
+    <li class="feed-row alert-row">
+      <time class="alert-when" datetime="{{ a.at }}" title="{{ a.at }}">{{ a.at | ago }}</time>
+      <div class="feed-main">
+        <div class="reader-body alert-text">{{ a.text | md_view }}</div>
+        {% if a.state == 'failed' %}<p class="feed-meta"><span class="badge badge-fail">not delivered</span>{% if a.error %} {{ a.error }}{% endif %}</p>
+        {% elif a.state == 'claimed' %}<p class="feed-meta"><span class="badge badge-warn">sending</span></p>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <div class="empty"><p>{{ empty }}</p></div>
+  {% endif %}
+</section>
+{% endmacro %}

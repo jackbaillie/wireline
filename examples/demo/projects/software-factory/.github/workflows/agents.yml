@@ -1,0 +1,16 @@
+name: agents
+on:
+  pull_request:
+    types: [labeled]
+jobs:
+  agent:
+    if: github.event.label.name == 'agent'
+    runs-on: ubuntu-latest
+    env:
+      TASK_FILE: tasks/${{ github.head_ref }}.md
+    steps:
+      - uses: actions/checkout@v5
+      - run: test -f "$TASK_FILE"
+      - run: npx claude -p "$(cat "$TASK_FILE")"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

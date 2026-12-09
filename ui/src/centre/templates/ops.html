@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}System · Wireline{% endblock %}
+{% block content %}
+
+{% if snapshot is none %}
+<header class="page-head"><h1>System</h1></header>
+<div class="empty">
+  <p><strong>No snapshot yet.</strong> The background status check hasn't finished its first pass. Run it now:</p>
+  <form method="post" action="{{ url_for('ops.ops_refresh') }}">{{ csrf_field() }}
+    <button class="btn btn-primary" type="submit">Check now</button>
+  </form>
+</div>
+{% else %}
+
+<header class="page-head">
+  <h1>System</h1>
+  <p class="page-sum" title="{{ snapshot.taken_at }}">Checked {{ snapshot.taken_at | ago }}</p>
+  <div class="head-tools">
+    <a class="btn" href="{{ url_for('config.config_page') }}">Config</a>
+    <form method="post" action="{{ url_for('ops.ops_refresh') }}">{{ csrf_field() }}
+      <button class="btn" type="submit">Check again</button>
+    </form>
+  </div>
+</header>
+
+<section class="verdict {{ 'is-warn' if verdict.none else 'is-ok' if verdict.ok else 'is-fail' if verdict.fails else 'is-warn' }}" aria-live="polite">
+  {% if verdict.none %}
+    <span class="verdict-dot" aria-hidden="true"></span>
+    <strong>No scheduled jobs installed</strong>
+    <span class="verdict-sub">Install them with the steps in ops/systemd/README.md, or run the pipeline by hand with <code>python3 wireline.py run</code>.</span>
+  {% elif verdict.ok %}
+    <span class="verdict-dot" aria-hidden="true"></span>
+    <strong>Everything is running</strong>
+    <span class="verdict-sub">{{ timers | length }} scheduled job{{ '' if timers | length == 1 else 's' }} · {{ standalone | length }} service{{ '' if standalone | length == 1 else 's' }} watched</span>
+  {% else %}
+    <span class="verdict-dot" aria-hidden="true"></span>
+    <strong>
+      {% if verdict.fails %}{{ verdict.fails | length }} failing{% endif %}
+      {% if verdict.fails and verdict.warns %} · {% endif %}
+      {% if verdict.warns %}{{ verdict.warns | length }} need a look{% endif %}
+    </strong>
+    <span class="verdict-sub">{{ (verdict.fails + verdict.warns) | join(' · ') }}</span>
+  {% endif %}
+</section>
+
+<section class="vitals-strip">
+  <div class="vital"><span class="vital-n">{{ vitals.get('items_24h', '—') }}</span><span class="vital-l">items / 24h collected</span></div>
+  <div class="vital"><span class="vital-n">{{ vitals.get('inbox_results_pending', '—') }}</span><span class="vital-l">waiting in the Inbox</span></div>
+  {% if vitals.get('error') %}<div class="vital vital-error">{{ vitals.error }}</div>{% endif %}
+</section>
+
+{% if failures %}
+<section class="panel panel-fail">
+  <h2>Failures</h2>
+  {% for unit, lines in failures.items() %}
+  <details class="journal" {% if loop.first %}open{% endif %}>
+    <summary><span class="badge badge-fail">fail</span> <span class="mono">{{ unit }}</span></summary>
+    <ol class="journal-lines">
+      {% for line in lines %}
+      <li{% if line.priority <= 3 %} class="journal-err"{% endif %}>
+        <span class="journal-ts">{{ line.at | clock }}</span>{{ line.message }}
+      </li>
+      {% endfor %}
+    </ol>
+  </details>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Scheduled jobs</h2>
+  <table class="data">
+    <thead><tr>
+      <th scope="col">Job</th><th scope="col">State</th><th scope="col">Last run</th>
+      <th scope="col">Took</th><th scope="col">Next run</th><th scope="col">Actions</th>
+    </tr></thead>
+    <tbody>
+      {% for t in timers %}
+      <tr>
+        <td data-th="Job"><span class="mono">{{ t.activates or t.unit }}</span>
+          {% if t.svc.description %}<span class="desc">{{ t.svc.description }}</span>{% endif %}</td>
+        <td data-th="State">
+          {% set h = t.svc.get('health', 'warn') %}
+          <span class="badge badge-{{ h }}">{{ {'ok': 'ok', 'warn': 'needs a look', 'fail': 'failed'}[h] }}</span>
+        </td>
+        <td data-th="Last run"><span title="{{ t.svc.last_start or '' }}">{{ t.svc.last_start | ago }}</span></td>
+        <td data-th="Took">{{ t.duration }}</td>
+        <td data-th="Next run"><span title="{{ t.next or '' }}">{{ t.next | ago }}</span></td>
+        <td data-th="Actions">
+          {% set base = (t.activates or t.unit) | svcbase %}
+          {% if base in runnable %}
+          <form method="post" action="{{ url_for('ops.ops_run', unit=base) }}">{{ csrf_field() }}
+            <button class="btn btn-sm" type="submit">Run now</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if standalone %}
+<section class="panel">
+  <h2>Services</h2>
+  <table class="data">
+    <thead><tr>
+      <th scope="col">Service</th><th scope="col">State</th><th scope="col">Since</th><th scope="col">Restarts</th>
+      <th scope="col">Actions</th>
+    </tr></thead>
+    <tbody>
+      {% for unit, svc in standalone.items() %}
+      <tr>
+        <td data-th="Service"><span class="mono">{{ unit }}</span>
+          {% if svc.description %}<span class="desc">{{ svc.description }}</span>{% endif %}</td>
+        <td data-th="State">
+          {% if svc.active_state == 'active' %}<span class="badge badge-ok">{{ svc.sub_state }}</span>
+          {% else %}<span class="badge badge-{{ svc.health }}">{{ svc.active_state }}</span>{% endif %}
+        </td>
+        <td data-th="Since">{{ svc.last_start | ago }}</td>
+        <td data-th="Restarts">{{ svc.n_restarts }}</td>
+        <td data-th="Actions">
+          {% set base = unit | svcbase %}
+          {% if base in runnable %}
+          <form method="post" action="{{ url_for('ops.ops_run', unit=base) }}">{{ csrf_field() }}
+            <button class="btn btn-sm" type="submit">Run now</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if vitals.get('lanes') %}
+<section class="panel">
+  <h2>Sources</h2>
+  <table class="data">
+    <thead><tr><th scope="col">Source</th><th scope="col">Last item</th></tr></thead>
+    <tbody>
+      {% for lane in vitals.lanes %}
+      <tr>
+        <td data-th="Source">{{ lane.kind | source_label }}</td>
+        <td data-th="Last item"><span title="{{ lane.last or '' }}">{{ lane.last | ago }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if errors %}
+<section class="panel panel-warn">
+  <h2>Problems while collecting</h2>
+  <ul class="plain">{% for e in errors %}<li class="mono">{{ e }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% endif %}
+
+<section class="panel">
+  <h2>Scoring check</h2>
+  <p class="section-lede">Asks the model to look over a sample of recent scores, flag likely mis-scores and suggest fixes for your profile. It never changes scores itself.</p>
+  <form method="post" action="{{ url_for('ops.ops_calibrate') }}">{{ csrf_field() }}
+    <button class="btn" type="submit">Review calibration</button>
+  </form>
+  {% if calibration %}
+  <p class="calib-status">
+    <span class="badge badge-{{ 'ok' if calibration.status == 'done' else 'fail' if calibration.status == 'error' else 'warn' }}">{{ calibration.status }}</span>
+    <span title="{{ calibration.at }}">{{ calibration.at | ago }}</span>
+  </p>
+  {% if calibration.result %}
+    <div class="reader-body calib-body">{{ calibration.result | md_view }}</div>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

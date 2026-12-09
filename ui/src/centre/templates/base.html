@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{% block title %}Wireline{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v=20261209-wordmark">
+<script src="{{ url_for('static', filename='forms.js') }}" defer></script>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+{% set ep = request.endpoint or '' %}
+{% macro nav_current(prefix) %}{% if ep.startswith(prefix) %}aria-current="page"{% endif %}{% endmacro %}
+{% set health_word = {'ok': 'All running', 'warn': 'Needs a look', 'fail': 'Something failed', 'none': 'No jobs installed'} %}
+<header class="bar">
+<div class="bar-in">
+  <a class="bar-brand" href="{{ url_for('home.home_page') }}">
+    <svg class="bar-logo" viewBox="0 -780 3507 813" width="70" height="16.3" aria-hidden="true"><path class="bar-logo-w" d="M0 -460 215 32 353 -278 498 32 712 -460H595L487 -185L352 -495L225 -186L118 -460Z"/><path d="M788 -643Q788 -616 808 -596Q828 -577 856 -577Q885 -577 905 -596Q924 -616 924 -643Q924 -671 905 -690Q885 -709 856 -709Q828 -709 808 -690Q788 -671 788 -643ZM803 -460V0H910V-460ZM1176 -460H1069V0H1176ZM1313 -344 1366 -436Q1350 -454 1328 -462Q1306 -470 1281 -470Q1246 -470 1214 -445Q1181 -420 1161 -378Q1140 -335 1140 -280L1176 -259Q1176 -292 1184 -316Q1191 -341 1208 -355Q1225 -369 1252 -369Q1272 -369 1285 -363Q1298 -356 1313 -344ZM1635 10Q1715 10 1772 -21Q1829 -52 1866 -114L1772 -152Q1750 -115 1718 -97Q1684 -79 1640 -79Q1598 -79 1569 -97Q1540 -115 1524 -150Q1509 -184 1510 -234Q1510 -284 1525 -318Q1540 -352 1569 -370Q1598 -388 1639 -388Q1673 -388 1699 -372Q1724 -358 1738 -331Q1753 -304 1753 -267Q1753 -260 1750 -250Q1746 -240 1742 -234L1776 -280H1464V-205H1868Q1869 -209 1869 -218Q1870 -227 1870 -235Q1870 -309 1843 -361Q1816 -414 1764 -442Q1713 -470 1640 -470Q1567 -470 1513 -440Q1459 -411 1429 -357Q1400 -303 1400 -230Q1400 -158 1429 -104Q1458 -50 1512 -20Q1565 10 1635 10ZM1984 -780V0H2092V-780ZM2236 -643Q2236 -616 2256 -596Q2276 -577 2304 -577Q2333 -577 2353 -596Q2372 -616 2372 -643Q2372 -671 2353 -690Q2333 -709 2304 -709Q2276 -709 2256 -690Q2236 -671 2236 -643ZM2251 -460V0H2358V-460ZM2813 -280V0H2924V-292Q2924 -375 2883 -423Q2842 -470 2764 -470Q2716 -470 2682 -450Q2648 -430 2626 -389V-460H2517V0H2626V-280Q2626 -311 2638 -334Q2651 -358 2674 -370Q2697 -383 2728 -383Q2771 -383 2792 -357Q2813 -330 2813 -280ZM3272 10Q3352 10 3409 -21Q3466 -52 3502 -114L3409 -152Q3388 -115 3354 -97Q3322 -79 3277 -79Q3235 -79 3206 -97Q3176 -115 3161 -150Q3146 -184 3146 -234Q3147 -284 3162 -318Q3178 -352 3206 -370Q3235 -388 3276 -388Q3310 -388 3336 -372Q3361 -358 3375 -331Q3390 -304 3390 -267Q3390 -260 3386 -250Q3383 -240 3380 -234L3413 -280H3102V-205H3506Q3506 -209 3506 -218Q3507 -227 3507 -235Q3507 -309 3480 -361Q3452 -414 3401 -442Q3350 -470 3277 -470Q3204 -470 3150 -440Q3096 -411 3066 -357Q3037 -303 3037 -230Q3037 -158 3066 -104Q3095 -50 3148 -20Q3202 10 3272 10Z"/></svg>
+    <span class="sr-only">Wireline</span></a>
+  <nav class="bar-nav" aria-label="Primary">
+    <a href="{{ url_for('home.home_page') }}" {{ nav_current('home.') }}>Home</a>
+    <a href="{{ url_for('projects.projects_page') }}" {{ nav_current('projects.') }}>Projects</a>
+    <a href="{{ url_for('library.library_page') }}" {{ nav_current('library.') }}>Library</a>
+    <a href="{{ url_for('wiki.wiki_page') }}" {{ nav_current('wiki.') }}>Wiki</a>
+    <a href="{{ url_for('inbox.inbox_page') }}" {{ nav_current('inbox.') }}>Inbox</a>
+    <a href="{{ url_for('today.today_page') }}" {{ nav_current('today.') }}>Brief</a>
+  </nav>
+  <form class="bar-search" role="search" method="get" action="{{ url_for('library.library_page') }}">
+    <input type="hidden" name="kind" value="all">
+    <input type="search" name="q" placeholder="Search the library" aria-label="Search the library"
+           value="{{ request.args.get('q', '') if ep.startswith('library.') else '' }}">
+  </form>
+  <div class="bar-status">
+    <a class="bar-health" href="{{ url_for('ops.ops_page') }}" {{ nav_current('ops.') }}
+       {% if topbar and topbar.have and topbar.collect %}title="Last collected {{ topbar.collect | ago }}{% if topbar.next %} · next run {{ topbar.next | ago }}{% endif %}"{% endif %}>
+      {% if topbar and topbar.have %}
+      <span class="led led-{{ topbar.led }}" aria-hidden="true"></span>
+      <span class="bar-health-word">{{ health_word[topbar.led] }}</span>
+      {% if topbar.collect %}<span class="bar-health-age">· collected {{ topbar.collect | ago }}</span>{% endif %}
+      {% else %}
+      <span class="led led-none" aria-hidden="true"></span><span class="bar-health-word">System</span>
+      {% endif %}
+    </a>
+    <a class="bar-settings" href="{{ url_for('config.config_page') }}" {{ nav_current('config.') }}>Settings</a>
+  </div>
+</div>
+</header>
+<nav class="dock" aria-label="Primary">
+  <a href="{{ url_for('home.home_page') }}" {{ nav_current('home.') }}>
+    <svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg>
+    <span>Home</span></a>
+  <a href="{{ url_for('projects.projects_page') }}" {{ nav_current('projects.') }}>
+    <svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h7l2 2h9v10H3z"/><path d="M3 7.5v-3h6l2 3"/></svg>
+    <span>Projects</span></a>
+  <a href="{{ url_for('library.library_page') }}" {{ nav_current('library.') }}>
+    <svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-2-1.6-4.9-2-8.5-1.5v13c3.6-.5 6.5-.1 8.5 1.5 2-1.6 4.9-2 8.5-1.5V5c-3.6-.5-6.5-.1-8.5 1.5z"/><path d="M12 6.5V19.5"/></svg>
+    <span>Library</span></a>
+  <a href="{{ url_for('wiki.wiki_page') }}" {{ nav_current('wiki.') }}>
+    <svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="11" cy="18" r="2.5"/><path d="M8.4 6.2l7.1.6M7.2 8.2l2.7 7.6M16.6 9.1l-4.3 6.8"/></svg>
+    <span>Wiki</span></a>
+  <a href="{{ url_for('inbox.inbox_page') }}" {{ nav_current('inbox.') }}>
+    <svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16l1 11H15.5l-1.5 2h-4l-1.5-2H3z"/><path d="M4 12.5h4l2 2h4l2-2h4"/></svg>
+    <span>Inbox</span></a>
+</nav>
+<main class="wrap">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flashes" role="status" aria-live="polite">
+    {% for category, message in messages %}
+    <p class="flash flash-{{ category }}">{{ message }}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

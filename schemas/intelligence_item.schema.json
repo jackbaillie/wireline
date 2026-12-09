@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/intelligence_item.schema.json",
+  "title": "IntelligenceItem",
+  "type": "object",
+  "required": ["id", "source", "source_kind", "captured_at", "title", "url", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "anyOf": [
+      {"enum": ["rss", "hackernews", "github", "telegram", "x-bookmark", "x-following", "x-list", "x-search", "manual", "other"]},
+      {"pattern": "^x-list:\\S+$", "description": "one X list: x-list:<list id>"}
+    ]},
+    "source_kind": {"type": "string"},
+    "captured_at": {"type": "string", "format": "date-time"},
+    "published_at": {"type": ["string", "null"], "format": "date-time"},
+    "title": {"type": "string"},
+    "url": {"type": "string"},
+    "raw_url": {"type": ["string", "null"]},
+    "canonical_url": {"type": ["string", "null"]},
+    "author": {"type": ["string", "null"]},
+    "summary": {"type": ["string", "null"]},
+    "content_ref": {"type": ["string", "null"]},
+    "context_refs": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+    "scores": {"type": "object", "additionalProperties": {"type": ["number", "null"]}},
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "routes": {"type": "array", "items": {"type": "string"}},
+    "status": {"type": "string", "enum": ["raw", "archived", "enriched", "scored", "routed", "actioned", "dismissed", "failed"]},
+    "action": {"type": "object", "additionalProperties": true},
+    "provenance": {"type": "object", "additionalProperties": true}
+  }
+}

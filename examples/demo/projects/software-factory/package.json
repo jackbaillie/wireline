@@ -1,0 +1,7 @@
+{
+  "name": "software-factory",
+  "private": true,
+  "description": "Claude Code skills, prompts and CI for my agentic coding setup",
+  "scripts": {"lint:md": "markdownlint '**/*.md'"},
+  "devDependencies": {"@anthropic-ai/claude-code": "^2.1.0", "markdownlint-cli": "^0.41.0"}
+}
